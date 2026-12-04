@@ -7,6 +7,11 @@ CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 
 # `core` always runs first and owns no links.
 COMPONENTS="core zsh nvim tmux terminal firefox"
+# Language toolchains: only installed when named (`./install.sh go java`).
+OPT_IN_COMPONENTS="go java"
+# Run order for whatever is selected: toolchains before nvim, whose
+# post-install step lets Mason build Go and Java tools.
+COMPONENT_ORDER="core zsh go java nvim tmux terminal firefox"
 
 # Format: "component|target|source (relative to the repo)"
 LINKS=(
@@ -34,18 +39,22 @@ die() {
 }
 has() { command -v "$1" >/dev/null 2>&1; }
 
-# Fills SELECTED from the arguments (default: everything). `core` always comes first.
+# Fills SELECTED from the arguments (default: every non-opt-in component),
+# in COMPONENT_ORDER. `core` is always included.
 parse_components() {
-  local component
+  local component requested
 
   case "${1:-}" in
     --list)
-      # shellcheck disable=SC2086 # word splitting of the component list is intended
+      # shellcheck disable=SC2086 # word splitting of the component lists is intended
       printf '%s\n' $COMPONENTS
+      # shellcheck disable=SC2086
+      printf '%s (opt-in)\n' $OPT_IN_COMPONENTS
       exit 0
       ;;
     -h | --help)
-      printf 'Usage: %s [component...]\nComponents: %s\n' "$(basename "$0")" "$COMPONENTS"
+      printf 'Usage: %s [component...]\nComponents: %s\nOpt-in: %s\n' \
+        "$(basename "$0")" "$COMPONENTS" "$OPT_IN_COMPONENTS"
       exit 0
       ;;
   esac
@@ -53,13 +62,19 @@ parse_components() {
   # shellcheck disable=SC2086 # word splitting of the component list is intended
   [ "$#" -gt 0 ] || set -- $COMPONENTS
 
-  SELECTED=(core)
+  requested=" core "
   for component in "$@"; do
-    case " $COMPONENTS " in
-      *" $component "*) ;;
-      *) die "Unknown component: $component (valid: $COMPONENTS)" ;;
+    case " $COMPONENTS $OPT_IN_COMPONENTS " in
+      *" $component "*) requested="$requested$component " ;;
+      *) die "Unknown component: $component (valid: $COMPONENTS $OPT_IN_COMPONENTS)" ;;
     esac
-    [ "$component" = core ] || SELECTED+=("$component")
+  done
+
+  SELECTED=()
+  for component in $COMPONENT_ORDER; do
+    case "$requested" in
+      *" $component "*) SELECTED+=("$component") ;;
+    esac
   done
 }
 

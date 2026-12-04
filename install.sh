@@ -17,6 +17,12 @@ OH_MY_ZSH_DIR="${ZSH:-$HOME/.oh-my-zsh}"
 OH_MY_ZSH_CUSTOM_DIR="${ZSH_CUSTOM:-$OH_MY_ZSH_DIR/custom}"
 TMUX_PLUGIN_DIR="$CONFIG_DIR/tmux/plugins"
 NVM_DIR="${NVM_DIR:-$DATA_DIR/nvm}"
+PNPM_HOME="${PNPM_HOME:-$DATA_DIR/pnpm}"
+APT_UPDATED=0
+
+# Tools installed from upstream releases land here. Put them on PATH now so the
+# checks below and nvim's post-install step find them in this same run.
+export PATH="$HOME/.local/bin:$PNPM_HOME/bin:$PATH"
 
 OH_MY_ZSH_PLUGIN_REPOS=(
   "https://github.com/zsh-users/zsh-autosuggestions.git $OH_MY_ZSH_CUSTOM_DIR/plugins/zsh-autosuggestions"
@@ -36,18 +42,23 @@ TMUX_PLUGIN_REPOS=(
 )
 
 # Format: "component command brew_package pacman_package apt_package dnf_package"
+# "-" means that package manager has no usable package: install_from_upstream
+# fetches the official release instead (and warns if it has no recipe).
 CLI_TOOL_PACKAGES=(
+  "core rg ripgrep ripgrep ripgrep ripgrep"
+  "core fd fd fd fd-find fd-find"
+  "core eza eza eza eza eza"
+  "core lazygit lazygit lazygit lazygit lazygit"
+  "core uv uv uv - uv"
+  "core pnpm pnpm pnpm - -"
+  # nvim-treesitter's `main` branch shells out to tree-sitter-cli >= 0.26.1 to
+  # build parsers; Debian/Ubuntu ship an older one and Fedora none.
+  "core tree-sitter tree-sitter-cli tree-sitter-cli - -"
   "zsh zoxide zoxide zoxide zoxide zoxide"
-  "zsh eza eza eza eza eza"
   "zsh bat bat bat bat bat"
-  "zsh fd fd fd fd-find fd-find"
   "zsh fzf fzf fzf fzf fzf"
-  "zsh rg ripgrep ripgrep ripgrep ripgrep"
   "tmux tmux tmux tmux tmux tmux"
   "nvim nvim neovim neovim neovim neovim"
-  # nvim-treesitter's `main` branch (see nvim/lua/plugins/core/treesitter.lua)
-  # shells out to the tree-sitter CLI to install/update parsers.
-  "nvim tree-sitter tree-sitter-cli tree-sitter-cli tree-sitter-cli tree-sitter-cli"
 )
 
 # Homebrew-only extras. Format: "component|name|brew install arguments"
@@ -207,9 +218,104 @@ ensure_compat_command() {
   link_target "$(command -v "$fallback_name")" "$HOME/.local/bin/$command_name"
 }
 
+# Prints the field for the detected package manager from "brew pacman apt dnf"
+# arguments, or "-" when there is none.
+pick_package() {
+  case "$PACKAGE_MANAGER" in
+    brew) printf '%s\n' "$1" ;;
+    pacman) printf '%s\n' "$2" ;;
+    apt-get) printf '%s\n' "$3" ;;
+    dnf) printf '%s\n' "$4" ;;
+    *) printf '%s\n' - ;;
+  esac
+}
+
+pkg_install() {
+  case "$PACKAGE_MANAGER" in
+    brew) brew install "$@" ;;
+    pacman) sudo pacman -S --needed "$@" ;;
+    apt-get)
+      if [ "$APT_UPDATED" -eq 0 ]; then
+        sudo apt-get update
+        APT_UPDATED=1
+      fi
+      sudo apt-get install -y "$@"
+      ;;
+    dnf) sudo dnf install -y "$@" ;;
+    *) return 1 ;;
+  esac
+}
+
+# Latest release tag, read from GitHub's /releases/latest redirect (no API token or rate limit).
+github_latest_tag() {
+  curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$1/releases/latest" | sed 's#.*/tag/##'
+}
+
+# Downloads to a temp file and moves it into ~/.local/bin, so a failed download
+# never leaves a broken binary behind.
+install_binary() {
+  local name="$1" tmp="$2"
+
+  mkdir -p "$HOME/.local/bin"
+  chmod 755 "$tmp" && mv "$tmp" "$HOME/.local/bin/$name"
+}
+
+install_lazygit_release() {
+  local tag os arch tmp
+
+  tag="$(github_latest_tag jesseduffield/lazygit)" || return 1
+  os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+  case "$(uname -m)" in
+    x86_64 | amd64) arch=x86_64 ;;
+    arm64 | aarch64) arch=arm64 ;;
+    *) return 1 ;;
+  esac
+  tmp="$(mktemp -d)"
+  if curl -fsSL "https://github.com/jesseduffield/lazygit/releases/download/$tag/lazygit_${tag#v}_${os}_$arch.tar.gz" |
+    tar -xz -C "$tmp" lazygit && install_binary lazygit "$tmp/lazygit"; then
+    rm -rf "$tmp"
+  else
+    rm -rf "$tmp"
+    return 1
+  fi
+}
+
+install_tree_sitter_release() {
+  local os arch tmp
+
+  case "$(uname -s)" in
+    Darwin) os=macos ;;
+    *) os=linux ;;
+  esac
+  case "$(uname -m)" in
+    x86_64 | amd64) arch=x64 ;;
+    arm64 | aarch64) arch=arm64 ;;
+    *) return 1 ;;
+  esac
+  tmp="$(mktemp)"
+  if ! curl -fsSL "https://github.com/tree-sitter/tree-sitter/releases/latest/download/tree-sitter-$os-$arch.gz" |
+    gunzip >"$tmp" || ! install_binary tree-sitter "$tmp"; then
+    rm -f "$tmp"
+    return 1
+  fi
+}
+
+# Official installers for tools some package managers lack. uv and pnpm get
+# their own installers with shell-config edits turned off (.zshrc already sets PATH).
+install_from_upstream() {
+  has curl || return 1
+  case "$1" in
+    uv) curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh ;;
+    pnpm) curl -fsSL https://get.pnpm.io/install.sh | env PNPM_HOME="$PNPM_HOME" PNPM_NO_MODIFY_PATH=1 sh - ;;
+    lazygit) install_lazygit_release ;;
+    tree-sitter) install_tree_sitter_release ;;
+    *) return 1 ;;
+  esac
+}
+
 ensure_cli_tools() {
   local entry component command_name brew_pkg pacman_pkg apt_pkg dnf_pkg package_name
-  local missing=()
+  local missing=() packages=()
 
   for entry in "${CLI_TOOL_PACKAGES[@]}"; do
     read -r component command_name brew_pkg pacman_pkg apt_pkg dnf_pkg <<<"$entry"
@@ -220,36 +326,32 @@ ensure_cli_tools() {
       continue
     fi
 
-    case "$PACKAGE_MANAGER" in
-      brew) package_name="$brew_pkg" ;;
-      pacman) package_name="$pacman_pkg" ;;
-      apt-get) package_name="$apt_pkg" ;;
-      dnf) package_name="$dnf_pkg" ;;
-      *)
-        log "Missing $command_name and no supported package manager found."
-        continue
-        ;;
-    esac
-    missing+=("$package_name")
+    missing+=("$command_name")
+    package_name="$(pick_package "$brew_pkg" "$pacman_pkg" "$apt_pkg" "$dnf_pkg")"
+    [ "$package_name" = - ] || packages+=("$package_name")
   done
 
-  if [ "${#missing[@]}" -gt 0 ]; then
-    log "Installing CLI tools with $PACKAGE_MANAGER: ${missing[*]}"
-    case "$PACKAGE_MANAGER" in
-      brew) brew install "${missing[@]}" ;;
-      pacman) sudo pacman -S --needed "${missing[@]}" ;;
-      apt-get)
-        sudo apt-get update
-        sudo apt-get install -y "${missing[@]}"
-        ;;
-      dnf) sudo dnf install -y "${missing[@]}" ;;
-    esac
+  if [ "${#packages[@]}" -gt 0 ]; then
+    log "Installing CLI tools with $PACKAGE_MANAGER: ${packages[*]}"
+    # One package this distro release lacks must not block the others.
+    if ! pkg_install "${packages[@]}"; then
+      for package_name in "${packages[@]}"; do
+        pkg_install "$package_name" || warn "Could not install $package_name with $PACKAGE_MANAGER"
+      done
+    fi
   fi
 
+  ensure_compat_command fd fdfind
   if is_selected zsh; then
     ensure_compat_command bat batcat
-    ensure_compat_command fd fdfind
   fi
+
+  # Whatever is still missing comes from its upstream release, or gets a warning.
+  for command_name in ${missing[@]+"${missing[@]}"}; do
+    has "$command_name" && continue
+    log "Installing $command_name from its upstream release"
+    install_from_upstream "$command_name" || warn "Could not install $command_name; install it manually."
+  done
 }
 
 brew_extra_installed() {
@@ -326,9 +428,76 @@ install_zsh() {
   clone_or_update_repo "https://github.com/nvm-sh/nvm.git" "$NVM_DIR"
   install_plugin_repos "${OH_MY_ZSH_PLUGIN_REPOS[@]}"
 
+  ensure_node
+
   ensure_local_file "$DOTFILES_DIR/zsh/environment.zsh"
   link_component zsh
   link_zsh_config_files
+}
+
+# Node LTS through nvm, only while nvm has no Node at all. Projects pick their
+# own version with nvm; pnpm comes from core, not corepack (Node 25+ dropped it).
+ensure_node() {
+  [ -s "$NVM_DIR/nvm.sh" ] || return 0
+
+  if [ -n "$(ls -A "$NVM_DIR/versions/node" 2>/dev/null)" ]; then
+    log "Already installed: node (nvm)"
+    return
+  fi
+
+  log "Installing Node LTS with nvm"
+  # nvm.sh is not written for set -eu.
+  (
+    set +eu
+    # shellcheck source=/dev/null
+    . "$NVM_DIR/nvm.sh" && nvm install --lts && nvm alias default 'lts/*'
+  ) || warn "nvm could not install Node; run 'nvm install --lts' later."
+}
+
+# ---------------------------------------------------------------------------
+# go (opt-in): Go toolchain, so nvim's Mason can build gopls, delve, ...
+# ---------------------------------------------------------------------------
+
+install_go() {
+  if has go; then
+    log "Already installed: go"
+    return
+  fi
+
+  log "Installing Go"
+  pkg_install "$(pick_package go go golang-go golang)" ||
+    warn "Could not install Go; see https://go.dev/doc/install"
+}
+
+# ---------------------------------------------------------------------------
+# java (opt-in): JDK 21, which jdtls and kotlin-lsp need
+# ---------------------------------------------------------------------------
+
+# macOS ships /usr/bin/java and javac stubs even without a JDK, so ask java_home there.
+has_jdk21() {
+  local version
+
+  if [ "$(uname -s)" = Darwin ]; then
+    /usr/libexec/java_home -v 21+ >/dev/null 2>&1
+    return
+  fi
+
+  has javac || return 1
+  version="$(javac -version 2>&1 | awk '{ print $2 }')"
+  [ "${version%%.*}" -ge 21 ] 2>/dev/null
+}
+
+install_java() {
+  if has_jdk21; then
+    log "Already installed: JDK 21+"
+    return
+  fi
+
+  log "Installing a JDK 21"
+  case "$PACKAGE_MANAGER" in
+    brew) pkg_install --cask temurin@21 ;;
+    *) pkg_install "$(pick_package - jdk21-openjdk openjdk-21-jdk java-21-openjdk-devel)" ;;
+  esac || warn "Could not install a JDK; get Temurin 21 from https://adoptium.net"
 }
 
 # ---------------------------------------------------------------------------
@@ -337,6 +506,29 @@ install_zsh() {
 
 install_nvim() {
   link_component nvim
+  bootstrap_nvim
+}
+
+# Installs plugins (at lazy-lock.json's commits) and Mason tools headless, so the
+# first real start has nothing left to download. A tool that fails only warns:
+# nvim switches features off when their tool or runtime is missing.
+bootstrap_nvim() {
+  local mason_sync="local p = require('lazy.core.config').plugins['mason-tool-installer.nvim']
+if p then require('lazy').load({ plugins = { p.name } }) vim.cmd('MasonToolsInstallSync') end"
+
+  if ! has nvim; then
+    warn "Skipped nvim plugin install: nvim not found"
+    return
+  fi
+
+  log "Installing nvim plugins and Mason tools (can take a few minutes)"
+  (
+    set +eu
+    # nvm's default Node on PATH, for Mason's npm-based servers.
+    # shellcheck source=/dev/null
+    [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+    nvim --headless "+Lazy! install" "+lua $mason_sync" +qa
+  ) || warn "nvim's headless install reported errors; check :Lazy and :Mason in nvim."
 }
 
 # ---------------------------------------------------------------------------

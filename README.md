@@ -25,11 +25,19 @@ cd ~/dev/dotfiles
 
 ## Installing only parts
 
-Both scripts accept component names (`core zsh nvim tmux terminal firefox`); without arguments everything is handled. `core` always runs first.
+Both scripts accept component names (`core zsh nvim tmux terminal firefox`); without arguments all of those are handled. `core` always runs first, and components run in a fixed order whatever order you name them in.
+
+Two opt-in components install language toolchains and only run when named:
+
+- `go`: the Go toolchain (`go` / `go` / `golang-go` / `golang` for brew / pacman / apt / dnf)
+- `java`: a JDK 21 (Temurin 21 cask on macOS, `jdk21-openjdk` / `openjdk-21-jdk` / `java-21-openjdk-devel` on Linux), which jdtls and kotlin-lsp need
+
+They run before `nvim`, so the editor's post-install step can build the Go and Java tools.
 
 ```bash
-./install.sh --list
+./install.sh --list          # opt-in components are marked "(opt-in)"
 ./install.sh nvim tmux
+./install.sh go java nvim    # add toolchains, then let nvim install their tools
 ./uninstall.sh tmux
 ```
 
@@ -47,9 +55,10 @@ It will:
 
 - back up existing files before replacing them
 - install or update `oh-my-zsh` in `~/.oh-my-zsh`
-- install or update `nvm` (cloned from GitHub, not Homebrew — see [Node](#node) below)
+- install or update `nvm` (cloned from GitHub, not Homebrew) and, if nvm has no Node yet, the current Node LTS (see [Node](#node) below)
 - install or update the required Oh My Zsh custom plugins
-- install required CLI tools when missing and a supported package manager is available
+- install the core CLI tools when missing: `rg`, `fd`, `eza`, `lazygit`, `uv`, `pnpm`, `tree-sitter` (brew, pacman, apt or dnf). Where the package manager has no usable package, it uses the official release instead: the uv and pnpm installers (with their shell-config edits turned off, since `.zshrc` already sets PATH) or the lazygit and tree-sitter GitHub release binaries in `~/.local/bin`. A tool that still fails only warns.
+- run nvim headless once after linking its config: `Lazy! install` (plugins at the `lazy-lock.json` commits) and `MasonToolsInstallSync`. A Mason tool that fails to install warns and the install carries on; nvim turns features off when their tool or runtime is missing.
 - on macOS with Homebrew, install `ghostty`, `starship`, `borders`, and the JetBrainsMono Nerd Font if missing
 - install or update tmux plugins in `~/.config/tmux/plugins`
 - sync the ShyFox theme into the Firefox profile and link `user.js` (see [Browser](#browser))
@@ -60,7 +69,6 @@ It will:
 ### Prerequisites not automated
 
 - **Homebrew itself** — `install.sh` uses it to install other tools but does not install it. On a fresh Mac, install it first from [brew.sh](https://brew.sh).
-- **uv** — the `python`/`pip` aliases route through it, so they fail without it; install it from [docs.astral.sh/uv](https://docs.astral.sh/uv/).
 - **AeroSpace** — window manager the `aerospace/` config targets; install manually (`brew install --cask nikitabobko/tap/aerospace`).
 - **Fonts for `wezterm/`** — if you go back to using wezterm, its fallback list expects several Nerd Fonts beyond the JetBrainsMono one `install.sh` installs for ghostty (FiraCode, CaskaydiaCove, SauceCodePro, CommitMono, RobotoMono); install what you need manually.
 
@@ -98,13 +106,14 @@ This repo only keeps personal config and custom files. Third-party dependencies 
 
 #### Node
 
-Node itself is intentionally **not** installed by this repo. `install.sh` clones `nvm` from GitHub into `~/.local/share/nvm` (not the Homebrew formula, which nvm's own docs advise against) and `.zshenv`/`.zshrc` load it from there. Install whatever Node versions you need with `nvm install <version>` after running the installer.
+`install.sh` clones `nvm` from GitHub into `~/.local/share/nvm` (not the Homebrew formula, which nvm's own docs advise against) and `.zshenv`/`.zshrc` load it from there. If nvm has no Node version yet, it installs the current LTS and makes it the default, so Mason's npm-based language servers work on the first start. Add other versions with `nvm install <version>`.
 
-`npm` ships with whichever Node version `nvm` installs, so there's nothing separate to set up. For `pnpm`, prefer `corepack enable` (built into Node) over a global Homebrew/npm install — it keeps the pnpm version scoped per project instead of one global version drifting out of sync.
+`pnpm` comes from the `core` tools (package manager, or pnpm's official installer into `~/.local/share/pnpm`), not from corepack: Node 25 and later no longer bundle corepack. Projects still pin their pnpm version through `packageManager` in `package.json`.
 
 ### Terminal and prompt
 
 - [`ghostty/`](ghostty) -> `~/.config/ghostty/` — the terminal actually in use; `install.sh` installs it via Homebrew cask on macOS if missing
+- nvim's theme sync mirrors the editor palette into the terminal while nvim runs. It only writes generated, git-ignored files that the tracked configs include: `ghostty/nvim-sync.conf` (an optional `config-file` in `ghostty/config`, applied when Ghostty reloads its config) and `~/.config/tmux/powerline_colors.sh` (read by the `dynamic_bubble` tmux-powerline theme). The last nvim to exit deletes them.
 - [`starship/starship.toml`](starship/starship.toml) -> `~/.config/starship.toml` — auto-installed via Homebrew on macOS if missing
 - [`wezterm/`](wezterm) -> `~/.config/wezterm/`
 - [`wezterm/wezterm.lua`](wezterm/wezterm.lua) -> `~/.wezterm.lua`
@@ -116,7 +125,9 @@ Node itself is intentionally **not** installed by this repo. `install.sh` clones
 - `nvim` itself is auto-installed (as `neovim`) by `install.sh` if missing
 - everything Mason installs is a prebuilt binary or an npm package (Node comes from nvm), so no extra system prerequisite is installed for it
 - Go tooling is gated on `go`: `gopls`, `goimports`, `gofumpt`, `golangci-lint` and `delve` are only installed by Mason when `go` is on `$PATH`, so nvim works on a fresh machine without the Go SDK (see [`nvim/README.md`](nvim/README.md#requirements))
-- not yet automated: the build toolchain some plugins need (`make`, a C compiler, and `go` if you want Go support; `blink.cmp`/`blink.pairs` ship prebuilt binaries, so `cargo` is no longer needed) — see [`nvim/README.md`](nvim/README.md#requirements)
+- Go and Java support come from the opt-in `go` and `java` components (see [Installing only parts](#installing-only-parts))
+- `render-markdown.nvim` renders Markdown in the buffer, Obsidian-style (callouts, task states, tables, code blocks); the cursor line shows the raw text
+- not yet automated: a C compiler and `make` (Xcode Command Line Tools on macOS, `build-essential` or equivalent on Linux), which tree-sitter needs to build parsers — see [`nvim/README.md`](nvim/README.md#requirements)
 
 ### Tmux
 
@@ -156,4 +167,4 @@ cd ~/dev/dotfiles
 ./uninstall.sh
 ```
 
-Pass component names to remove only those links (`./uninstall.sh tmux`). This removes symlinks created by the repo. It does not remove `~/.oh-my-zsh`, installed CLI tools, downloaded tmux plugins, your `zsh/environment.zsh`, or the copied Firefox `chrome/` directory.
+Pass component names to remove only those links (`./uninstall.sh tmux`). This removes symlinks created by the repo. It does not remove `~/.oh-my-zsh`, installed CLI tools or toolchains, downloaded tmux plugins, your `zsh/environment.zsh`, or the copied Firefox `chrome/` directory.
