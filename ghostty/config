@@ -106,8 +106,12 @@ keybind = ctrl+equal=increase_font_size:1
 keybind = ctrl+minus=decrease_font_size:1
 keybind = ctrl+0=reset_font_size
 
-# Note: Your "toggle-font" custom event can't be directly ported
-# You would need to use multiple config files and switch between them
+# Neovim (through tmux) gets JetBrains-style keys:
+# - Option is Alt (macos-option-as-alt above), so Opt+Enter, Ctrl+Opt+O and
+#   Opt+F12 arrive as <M-CR>, <C-M-o> and <M-F12>; F-keys pass through as is.
+# - macOS keeps Cmd for itself, so Cmd+Opt+L (Reformat Code) is sent as
+#   ESC L, i.e. Alt+Shift+L, which nvim maps to <M-L>.
+keybind = cmd+alt+l=esc:L
 
 # ============================================================================
 # HYPERLINKS
