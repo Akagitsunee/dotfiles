@@ -1,13 +1,17 @@
+-- ============================================================================
+-- Keymaps
+-- ============================================================================
+-- Leader groups, one job per letter (named for which-key in plugins/ui/interface.lua):
+--   b buffers   c code    d debug   f find   g git    l Lazy/Mason   q quit
+--   r run       s search/replace    t test   u UI toggles   x problems
+-- Keys of lazy-loaded plugins live in their spec (`keys = {...}`), so pressing
+-- one loads the plugin. doc/keymaps.md is the cheat sheet.
+
 local keymap = vim.keymap.set
 local opts = { noremap = true, silent = true }
 
--- Helper function to merge opts with desc
 local function desc_opts(description, extra_opts)
-  local merged = vim.tbl_extend('force', opts, { desc = description })
-  if extra_opts then
-    merged = vim.tbl_extend('force', merged, extra_opts)
-  end
-  return merged
+  return vim.tbl_extend('force', opts, { desc = description }, extra_opts or {})
 end
 
 local function safe_require(mod)
@@ -29,51 +33,43 @@ local function with_module(mod, cb)
   end
 end
 
--- ╭─────────────────────────────────────────────────────────╮
--- │                         LAZY                            │
--- ╰─────────────────────────────────────────────────────────╯
-
-keymap('n', '<leader>ll', '<cmd>Lazy<cr>', desc_opts 'Lazy Plugin Manager')
-keymap('n', '<leader>lc', '<cmd>Lazy check<cr>', desc_opts 'Lazy Check Updates')
-keymap('n', '<leader>lu', '<cmd>Lazy update<cr>', desc_opts 'Lazy Update Plugins')
-keymap('n', '<leader>ls', '<cmd>Lazy sync<cr>', desc_opts 'Lazy Sync Plugins')
-keymap('n', '<leader>lp', '<cmd>Lazy profile<cr>', desc_opts 'Lazy Profile Startup')
-keymap('n', '<leader>ld', '<cmd>Lazy debug<cr>', desc_opts 'Lazy Debug')
-
--- ╭─────────────────────────────────────────────────────────╮
--- │                      ESSENTIALS                         │
--- ╰─────────────────────────────────────────────────────────╯
-
--- Window navigation: <C-h/j/k/l> are provided by vim-tmux-navigator (plugins/editor/tmux.lua),
--- which moves between nvim splits and tmux panes alike.
-
--- Resize windows with arrows
-keymap('n', '<C-Up>', ':resize -2<CR>', desc_opts 'Decrease window height')
-keymap('n', '<C-Down>', ':resize +2<CR>', desc_opts 'Increase window height')
-keymap('n', '<C-Left>', ':vertical resize -2<CR>', desc_opts 'Decrease window width')
-keymap('n', '<C-Right>', ':vertical resize +2<CR>', desc_opts 'Increase window width')
-
--- Buffer navigation
-keymap('n', '<S-l>', ':bnext<CR>', desc_opts 'Go to next buffer')
-keymap('n', '<S-h>', ':bprevious<CR>', desc_opts 'Go to previous buffer')
+-- =============================================================================
+-- 📦 LAZY & MASON
+-- =============================================================================
+keymap('n', '<leader>ll', '<cmd>Lazy<cr>', desc_opts 'Lazy')
+keymap('n', '<leader>lc', '<cmd>Lazy check<cr>', desc_opts 'Check plugin updates')
+keymap('n', '<leader>lu', '<cmd>Lazy update<cr>', desc_opts 'Update plugins')
+keymap('n', '<leader>ls', '<cmd>Lazy sync<cr>', desc_opts 'Sync plugins')
+keymap('n', '<leader>lp', '<cmd>Lazy profile<cr>', desc_opts 'Startup profile')
+keymap('n', '<leader>ld', '<cmd>Lazy debug<cr>', desc_opts 'Lazy debug')
+keymap('n', '<leader>lm', '<cmd>Mason<cr>', desc_opts 'Mason (servers and tools)')
 
 -- =============================================================================
--- 💾 WRITE & QUIT
+-- 🪟 WINDOWS & BUFFERS
 -- =============================================================================
-keymap('n', '<leader>w', ':w<CR>', desc_opts 'Write (Save)')
-keymap('n', '<leader>q', ':q<CR>', desc_opts 'Quit Window')
-keymap('n', '<leader>W', ':x<CR>', desc_opts 'Write & Quit')
-keymap('n', '<leader>Q', ':qa<CR>', desc_opts 'Quit All')
+-- <C-h/j/k/l> move between nvim splits and tmux panes (plugins/editor/tmux.lua).
+keymap('n', '<C-Up>', '<cmd>resize -2<cr>', desc_opts 'Decrease window height')
+keymap('n', '<C-Down>', '<cmd>resize +2<cr>', desc_opts 'Increase window height')
+keymap('n', '<C-Left>', '<cmd>vertical resize -2<cr>', desc_opts 'Decrease window width')
+keymap('n', '<C-Right>', '<cmd>vertical resize +2<cr>', desc_opts 'Increase window width')
+
+keymap('n', '<S-l>', '<cmd>bnext<cr>', desc_opts 'Next buffer')
+keymap('n', '<S-h>', '<cmd>bprevious<cr>', desc_opts 'Previous buffer')
+keymap('n', '<leader>bb', '<cmd>buffer #<cr>', desc_opts 'Alternate buffer')
+-- Snacks.bufdelete keeps the window layout; :bdelete would close the split too.
+keymap('n', '<leader>bd', function()
+  Snacks.bufdelete()
+end, desc_opts 'Close buffer')
+keymap('n', '<leader>bo', function()
+  Snacks.bufdelete.other()
+end, desc_opts 'Close other buffers')
 
 -- =============================================================================
--- ✍️ TEXT MANIPULATION
+-- 💾 SAVE & QUIT
 -- =============================================================================
-keymap({ 'n', 'v' }, '<leader>ty', '"+y', desc_opts 'Yank to system clipboard')
-keymap('n', '<leader>tY', '"+Y', desc_opts 'Yank line to system clipboard')
-keymap({ 'n', 'v' }, '<leader>tdx', [["_d]], desc_opts 'Delete without yanking (to void)')
-keymap('n', '<leader>tdu', '0Yo<Esc>P', desc_opts 'Duplicate line')
-keymap('n', '<leader>ta', 'ggVG', desc_opts 'Select all')
-keymap('n', '<leader>tp', 'ggVGp', desc_opts 'Paste over whole file')
+keymap('n', '<leader>w', '<cmd>write<cr>', desc_opts 'Save file')
+-- Two keys on purpose: a lone <leader>q used to quit Neovim by accident.
+keymap('n', '<leader>qq', '<cmd>qall<cr>', desc_opts 'Quit Neovim (asks about unsaved files)')
 
 -- =============================================================================
 -- 🔍 SEARCH
@@ -82,6 +78,38 @@ keymap('n', '<leader>tp', 'ggVGp', desc_opts 'Paste over whole file')
 keymap('n', '<Esc>', '<cmd>nohlsearch<cr><Esc>', desc_opts 'Clear search highlight')
 keymap('n', 'n', 'nzzzv', desc_opts 'Next search result centered')
 keymap('n', 'N', 'Nzzzv', desc_opts 'Previous search result centered')
+keymap('n', '*', '*zzzv', desc_opts 'Search word forward, centered')
+keymap('n', '#', '#zzzv', desc_opts 'Search word backward, centered')
+
+-- =============================================================================
+-- ✏️ EDITING
+-- =============================================================================
+keymap('i', '<C-c>', '<Esc>', desc_opts 'Leave insert mode') -- plain <C-c> skips InsertLeave
+keymap('x', '<', '<gv', desc_opts 'Indent left, keep selection')
+keymap('x', '>', '>gv', desc_opts 'Indent right, keep selection')
+
+-- Move lines like JetBrains Alt-Shift-Up/Down; visual J (join) and K stay Vim's.
+keymap('n', '<M-j>', '<cmd>move .+1<cr>==', desc_opts 'Move line down')
+keymap('n', '<M-k>', '<cmd>move .-2<cr>==', desc_opts 'Move line up')
+keymap('x', '<M-j>', ":move '>+1<cr>gv=gv", desc_opts 'Move lines down')
+keymap('x', '<M-k>', ":move '<-2<cr>gv=gv", desc_opts 'Move lines up')
+
+keymap('n', '<C-d>', '<C-d>zz', desc_opts 'Half page down, centered')
+keymap('n', '<C-u>', '<C-u>zz', desc_opts 'Half page up, centered')
+keymap('n', '<leader>P', 'o<Esc>O<Esc>p', desc_opts 'Paste on its own line, padded')
+
+-- =============================================================================
+-- 🖥️ TERMINAL
+-- =============================================================================
+-- JetBrains Alt-F12. Terminals send <C-/> as <C-_>. Inside the terminal a
+-- double <Esc> goes to normal mode (snacks), a single one reaches the program.
+local function toggle_terminal()
+  Snacks.terminal(nil, { cwd = Snacks.git.get_root() or vim.uv.cwd() })
+end
+for _, lhs in ipairs { '<C-/>', '<C-_>', '<M-F12>' } do
+  keymap('n', lhs, toggle_terminal, desc_opts 'Terminal')
+  keymap('t', lhs, '<cmd>close<cr>', desc_opts 'Hide terminal')
+end
 
 -- =============================================================================
 -- 🎯 LSP KEYMAPS
@@ -147,88 +175,34 @@ keymap('n', '<leader>cl', '<cmd>LintBuffer<cr>', desc_opts 'Lint current buffer'
 -- Show linter info for current filetype
 keymap('n', '<leader>cL', '<cmd>LintInfo<cr>', desc_opts 'Show linter info')
 
--- ========================================
--- ⚡ FLASH NAVIGATION KEYMAPS
--- ========================================
-
--- Flash jump keymaps (lazy loaded)
-keymap({ 'n', 'x', 'o' }, 's', function()
-  local flash = safe_require 'flash'
-  if flash then
-    flash.jump()
-  end
-end, desc_opts 'Flash Jump')
-
-keymap({ 'n', 'x', 'o' }, 'S', function()
-  local flash = safe_require 'flash'
-  if flash then
-    flash.treesitter()
-  end
-end, desc_opts 'Flash Treesitter')
-
-keymap('o', 'r', function()
-  local flash = safe_require 'flash'
-  if flash then
-    flash.remote()
-  end
-end, desc_opts 'Remote Flash')
-
-keymap({ 'o', 'x' }, 'R', function()
-  local flash = safe_require 'flash'
-  if flash then
-    flash.treesitter_search()
-  end
-end, desc_opts 'Treesitter Search')
-
-keymap('c', '<c-s>', function()
-  local flash = safe_require 'flash'
-  if flash then
-    flash.toggle()
-  end
-end, desc_opts 'Toggle Flash Search')
-
 -- =============================================================================
--- 🌈 THEME SWITCHING
+-- 🌈 UI TOGGLES
 -- =============================================================================
-
 keymap('n', '<leader>uc', function()
   _G.pick_base46_theme()
-end, desc_opts 'Pick base46 theme')
-
--- =============================================================================
--- 🌈 UI toggles
--- =============================================================================
-keymap('n', '<leader>ut', '<cmd>ToggleTransparency<CR>', desc_opts 'Toggle Transparency')
-keymap('n', '<leader>uz', ':ZenMode<CR>', desc_opts 'Toggle Zen Mode')
+end, desc_opts 'Pick theme')
+keymap('n', '<leader>ut', '<cmd>ToggleTransparency<cr>', desc_opts 'Toggle transparency')
+keymap('n', '<leader>uz', '<cmd>ZenMode<cr>', desc_opts 'Toggle zen mode')
 keymap('n', '<leader>ur', function()
   vim.wo.relativenumber = not vim.wo.relativenumber
-end, desc_opts 'Toggle relative number')
-
+end, desc_opts 'Toggle relative numbers')
+keymap('n', '<leader>uw', function()
+  vim.wo.wrap = not vim.wo.wrap
+end, desc_opts 'Toggle line wrap')
+keymap('n', '<leader>us', function()
+  vim.wo.spell = not vim.wo.spell
+end, desc_opts 'Toggle spell checking')
 keymap('n', '<leader>uo', function()
-  vim.opt.scrolloff = 999 - vim.o.scrolloff
-end, desc_opts 'Toggle center cursor')
-
+  vim.o.scrolloff = 999 - vim.o.scrolloff
+end, desc_opts 'Toggle cursor centering')
 keymap('n', '<leader>uh', function()
   local buf = vim.api.nvim_get_current_buf()
-  local enabled = vim.lsp.inlay_hint.is_enabled { bufnr = buf }
-  vim.lsp.inlay_hint.enable(not enabled, { bufnr = buf })
-end, desc_opts 'Toggle Inlay Hints')
-
+  vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = buf }, { bufnr = buf })
+end, desc_opts 'Toggle inlay hints')
 keymap('n', '<leader>ud', function()
   local on = vim.diagnostic.config().virtual_text
   vim.diagnostic.config { virtual_text = not on and { current_line = true } or false }
 end, desc_opts 'Toggle inline diagnostics')
-
--- =============================================================================
--- 🤖 COPILOT CHAT
--- =============================================================================
-
--- keymap("n", "<leader>ac", ":CopilotChat<CR>", desc_opts("Chat with Copilot"))
--- keymap("n", "<leader>ae", ":CopilotChatExplain<CR>", desc_opts("Explain code with Copilot"))
--- keymap("n", "<leader>at", ":CopilotChatTests<CR>", desc_opts("Generate tests with Copilot"))
--- keymap("n", "<leader>ar", ":CopilotChatReview<CR>", desc_opts("Review code with Copilot"))
--- keymap("n", "<leader>af", ":CopilotChatFixDiagnostic<CR>", desc_opts("Fix diagnostics with Copilot"))
--- keymap("n", "<leader>am", ":CopilotChatCommit<CR>", desc_opts("Generate commit message"))
 
 -- =============================================================================
 -- 🐛 DEBUGGING (DAP)
@@ -436,44 +410,8 @@ keymap(
 keymap('n', '<Leader>dm', '<Cmd>MaximizerToggle<CR>', desc_opts 'Toggle Maximize Current Split')
 
 -- =============================================================================
--- 🎮 TRAINING & UTILITIES
+-- 🎮 PRACTICE
 -- =============================================================================
-keymap('n', '<leader>vg', ':VimBeGood<CR>', desc_opts 'Open VimBeGood game')
-keymap('n', '<leader>ul', '<cmd>OpenErrorLog<CR>', desc_opts 'Open error log')
-
--- =============================================================================
--- 🎨 VISUAL MODE ENHANCEMENTS
--- =============================================================================
--- Stay in indent mode
-keymap('v', '<', '<gv', desc_opts 'Indent left and stay in visual mode')
-keymap('v', '>', '>gv', desc_opts 'Indent right and stay in visual mode')
-
--- Move text up and down
-keymap('v', 'J', ":m '>+1<CR>gv=gv", desc_opts 'Move selected lines down')
-keymap('v', 'K', ":m '<-2<CR>gv=gv", desc_opts 'Move selected lines up')
-
--- =============================================================================
--- 🧹 ADHD-FRIENDLY QUALITY OF LIFE
--- =============================================================================
--- Disable arrow keys in normal mode (force hjkl)
-keymap('n', '<Up>', '<Nop>', desc_opts 'Disable Up arrow (use k)')
-keymap('n', '<Down>', '<Nop>', desc_opts 'Disable Down arrow (use j)')
-keymap('n', '<Left>', '<Nop>', desc_opts 'Disable Left arrow (use h)')
-keymap('n', '<Right>', '<Nop>', desc_opts 'Disable Right arrow (use l)')
-
--- Center cursor on page up/down
-keymap('n', '<C-u>', '<C-u>zz', desc_opts 'Page up and center cursor')
-keymap('n', '<C-d>', '<C-d>zz', desc_opts 'Page down and center cursor')
-
--- Keep cursor centered on search
-keymap('n', '*', '*zzzv', desc_opts 'Search forward and center')
-keymap('n', '#', '#zzzv', desc_opts 'Search backward and center')
-
--- Paste with padding
-keymap('n', '<leader>P', 'o<Esc>O<Esc>p', desc_opts 'Paste with padding')
-
--- Terminal Escape
-keymap('t', '<Esc><Esc>', '<C-\\><C-n>', desc_opts 'Exit terminal mode')
-keymap('i', '<C-c>', '<Esc>', desc_opts 'Exit insert mode')
+keymap('n', '<leader>vg', '<cmd>VimBeGood<cr>', desc_opts 'VimBeGood (motion practice)')
 
 -- vim: ts=2 sts=2 sw=2 et

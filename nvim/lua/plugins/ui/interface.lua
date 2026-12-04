@@ -1,4 +1,7 @@
 return {
+  -- ==========================================================================
+  -- which-key: names the leader groups (one job per letter, see keymaps.lua)
+  -- ==========================================================================
   {
     'folke/which-key.nvim',
     event = 'VeryLazy',
@@ -19,18 +22,19 @@ return {
       spec = {
         {
           mode = { 'n', 'v' },
-          { '<leader>c', group = 'Code / LSP', icon = _G.config.icons.groups.code },
+          { '<leader>b', group = 'Buffers', icon = _G.config.icons.groups.buffer },
+          { '<leader>c', group = 'Code', icon = _G.config.icons.groups.code },
           { '<leader>d', group = 'Debug', icon = _G.config.icons.groups.debug },
-          { '<leader>e', group = 'Explorer', icon = _G.config.icons.groups_simple.explorer },
           { '<leader>f', group = 'Find', icon = _G.config.icons.groups.find },
           { '<leader>g', group = 'Git', icon = _G.config.icons.groups.git },
-          { '<leader>l', group = 'Lazy', icon = _G.config.icons.groups.lazy },
+          { '<leader>l', group = 'Lazy / Mason', icon = _G.config.icons.groups.lazy },
           { '<leader>q', group = 'Quit', icon = _G.config.icons.groups.quit },
-          { '<leader>s', group = 'Search', icon = _G.config.icons.groups.search },
-          { '<leader>t', group = 'Text', icon = _G.config.icons.groups.text },
-          { '<leader>u', group = 'UI', icon = _G.config.icons.groups.ui },
-          { '<leader>v', group = 'Utilities', icon = _G.config.icons.ui.vim },
-          { '<leader>x', group = 'Lists / Trouble', icon = _G.config.icons.groups.trouble },
+          { '<leader>r', group = 'Run', icon = { icon = '󰐊 ', color = 'green' } },
+          { '<leader>s', group = 'Search / replace', icon = _G.config.icons.groups.search },
+          { '<leader>t', group = 'Test', icon = { icon = '󰙨 ', color = 'yellow' } },
+          { '<leader>u', group = 'UI toggles', icon = _G.config.icons.groups.ui },
+          { '<leader>v', group = 'Practice', icon = _G.config.icons.ui.vim },
+          { '<leader>x', group = 'Problems', icon = _G.config.icons.groups.trouble },
 
           { '[', group = 'prev', icon = { icon = _G.config.icons.groups.prev, color = 'blue' } },
           { ']', group = 'next', icon = { icon = _G.config.icons.groups.next, color = 'blue' } },
@@ -41,7 +45,6 @@ return {
         },
       },
     },
-    -- Your custom key triggers
     keys = {
       {
         '<leader>?',

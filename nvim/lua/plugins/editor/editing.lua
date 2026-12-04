@@ -16,6 +16,10 @@ return {
           highlight = 'gsh',
           replace = 'gsr',
           update_n_lines = 'gsn',
+          -- No next/previous variants (gsdn, gsdl, ...): they made gsd/gsr/gsf
+          -- prefixes of longer maps, which is a timeout wait.
+          suffix_last = '',
+          suffix_next = '',
         },
       }
     end,

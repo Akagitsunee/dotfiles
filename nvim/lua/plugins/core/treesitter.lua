@@ -168,11 +168,12 @@ return {
         end, { desc = m[4] })
       end
 
+      -- Code group: move an argument or a whole function past its neighbour.
       local swaps = {
-        { '<leader>sa', 'swap_next', '@parameter.inner', 'Swap argument with next' },
-        { '<leader>sA', 'swap_previous', '@parameter.inner', 'Swap argument with previous' },
-        { '<leader>sf', 'swap_next', '@function.outer', 'Swap function with next' },
-        { '<leader>sF', 'swap_previous', '@function.outer', 'Swap function with previous' },
+        { '<leader>cp', 'swap_next', '@parameter.inner', 'Swap argument with next' },
+        { '<leader>cP', 'swap_previous', '@parameter.inner', 'Swap argument with previous' },
+        { '<leader>cj', 'swap_next', '@function.outer', 'Move function down' },
+        { '<leader>ck', 'swap_previous', '@function.outer', 'Move function up' },
       }
       for _, s in ipairs(swaps) do
         vim.keymap.set('n', s[1], function()
