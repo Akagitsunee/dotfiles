@@ -113,16 +113,11 @@ local function apply_base46_theme(theme, opts)
 
   nvconfig.base46.theme = theme
   _G.config.theme.name = theme
-  pcall(function()
-    require('chadrc').base46.theme = theme
-  end)
   if opts.persist then
     persist_base46_theme(theme)
   end
   _G.refresh_theme_ui()
-  pcall(function()
-    require('config.theme_sync').request_sync()
-  end)
+  require('config.theme_sync').request_sync()
   if opts.notify then
     vim.notify('Theme switched to ' .. theme, vim.log.levels.INFO, { title = 'base46' })
   end
@@ -210,10 +205,12 @@ local function apply_ui_highlights()
   end
 end
 
--- Stamp of what the compiled base46 cache was built for. Kept outside the cache
--- directory because every file in there is sourced at startup.
+-- Stamp of what the compiled base46 cache was built for (theme, transparency,
+-- integration list). Kept outside the cache directory because every file in
+-- there is sourced at startup.
 local function theme_stamp()
-  return table.concat({ require('nvconfig').base46.theme, tostring(_G.config.theme.transparent_background) }, '|')
+  local base46 = require('nvconfig').base46
+  return table.concat({ base46.theme, tostring(_G.config.theme.transparent_background), table.concat(base46.integrations, ',') }, '|')
 end
 
 local function stamp_path()
@@ -370,9 +367,7 @@ return {
           if not _G.config.theme.transparent_background then
             apply_ui_highlights()
           end
-          pcall(function()
-            require('config.theme_sync').request_sync()
-          end)
+          require('config.theme_sync').request_sync()
         end,
       })
 

@@ -4,9 +4,22 @@ M.base46 = {
   theme = 'default-dark',
   transparency = _G.config and _G.config.theme and _G.config.theme.transparent_background or false,
   theme_toggle = { 'onedark', 'one_light' },
-  integrations = {},
+  -- Highlight sets for the plugins in use, on top of base46's defaults.
+  -- Changing this list rebuilds the theme cache on the next start.
+  integrations = {
+    'blink-pair',
+    'dap',
+    'diffview',
+    'flash',
+    'grug_far',
+    'render-markdown',
+    'semantic_tokens',
+    'snacks',
+    'todo',
+    'trouble',
+  },
   changed_themes = {},
-  excluded = { 'nvcheatsheet', 'statusline', 'tbline', 'telescope' },
+  excluded = { 'nvcheatsheet', 'nvimtree', 'statusline', 'tbline', 'telescope' },
   hl_add = {},
   hl_override = {
     Comment = {
