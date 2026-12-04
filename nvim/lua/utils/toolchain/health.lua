@@ -3,11 +3,14 @@ local M = {}
 
 function M.check()
   local toolchain = require 'utils.toolchain'
+  -- :checkhealth can run before nvim-lspconfig loaded and put Mason on $PATH.
+  toolchain.ensure_mason_on_path()
   for _, rt in ipairs(toolchain.runtimes) do
     vim.health.start(rt.name)
     if not toolchain.has(rt.name) then
       local off = vim.list_extend(vim.tbl_keys(rt.servers), vim.deepcopy(rt.tools))
-      vim.health.warn(('%s not found%s'):format(rt.name, #off > 0 and (': off are ' .. table.concat(off, ', ')) or ''), rt.hint)
+      table.sort(off)
+      vim.health.warn(('%s not found%s'):format(rt.name, #off > 0 and (': turned off: ' .. table.concat(off, ', ')) or ''), rt.hint)
     else
       vim.health.ok(rt.name == 'prebuilt' and 'no runtime needed' or (rt.name .. ' found'))
       for server, bin in vim.spairs(rt.servers) do
