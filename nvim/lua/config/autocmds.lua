@@ -19,16 +19,6 @@ local groups = {
   general = augroup('General', { clear = true }),
 }
 
--- Helper function to restore view (prevents folding collapse)
-local function restore_view()
-  vim.schedule(function()
-    if vim.fn.winsaveview then
-      local view = vim.fn.winsaveview()
-      vim.fn.winrestview(view)
-    end
-  end)
-end
-
 -- ============================================================================
 -- 🎨 UI ENHANCEMENTS - Visual feedback and clarity for ADHD brains
 -- ============================================================================
@@ -329,18 +319,6 @@ autocmd('LspAttach', {
   end,
 })
 
--- local toggle_inlay_hints = function(enable)
---     vim.lsp.inlay_hint.enable(enable, { bufnr = 0 })
--- end
-
--- autocmd("InsertEnter", {
---     callback = function() toggle_inlay_hints(false) end,
--- })
-
--- autocmd("InsertLeave", {
---    callback = function() toggle_inlay_hints(true) end,
--- })
-
 -- ============================================================================
 -- 🔧 TERMINAL AND SPECIAL BUFFER SETTINGS
 -- ============================================================================
@@ -416,27 +394,26 @@ autocmd('FileType', {
 })
 
 -- ============================================================================
--- 🔍 LSP AND CODE ACTION ENHANCEMENTS
+-- 🔍 DIAGNOSTICS
 -- ============================================================================
 
--- Prevent folding collapse after LSP actions
-autocmd('LspAttach', {
-  group = groups.general,
-  desc = 'Maintain fold state after LSP attachment',
-  callback = function()
-    restore_view()
-  end,
-})
-
--- Prevent folding collapse after code actions
-autocmd('User', {
-  group = groups.general,
-  pattern = 'LspCodeAction',
-  desc = 'Maintain fold state after LSP code actions',
-  callback = function()
-    restore_view()
-  end,
-})
+-- Diagnostics (LSP and nvim-lint): inline text on the cursor line only, the
+-- rest stays in signs, underlines and the float.
+vim.diagnostic.config {
+  virtual_text = { current_line = true },
+  underline = true,
+  signs = {
+    text = {
+      [vim.diagnostic.severity.ERROR] = _G.config.icons.diagnostics.error,
+      [vim.diagnostic.severity.WARN] = _G.config.icons.diagnostics.warn,
+      [vim.diagnostic.severity.INFO] = _G.config.icons.diagnostics.info,
+      [vim.diagnostic.severity.HINT] = _G.config.icons.diagnostics.hint,
+    },
+  },
+  float = { source = 'if_many', border = _G.config.ui.border },
+  severity_sort = true,
+  update_in_insert = false,
+}
 
 -- ============================================================================
 -- 🛠️ DEVELOPMENT AND DEBUGGING HELPERS
@@ -444,50 +421,5 @@ autocmd('User', {
 
 -- Enable auto-read for file changes (useful during development)
 vim.opt.autoread = true
-
--- Set up global options that support the autocommands above
---
--- This is the single source of truth for vim.diagnostic.config() -- do not
--- add another call elsewhere, two calls with different keys race against
--- each other depending on load order.
-vim.schedule(function()
-  vim.diagnostic.config {
-    float = {
-      border = _G.config.ui.border,
-      source = false,
-      header = '',
-      prefix = '',
-      format = function(diagnostic)
-        local code = diagnostic.user_data and diagnostic.user_data.lsp and diagnostic.user_data.lsp.code
-        if not diagnostic.source or not code then
-          return diagnostic.message
-        end
-
-        local lsp_codes = _G.config.lsp.codes
-        for _, tbl in pairs(lsp_codes) do
-          if vim.tbl_contains(tbl, code) then
-            if diagnostic.source == 'eslint_d' and tbl.icon then
-              return string.format('%s [%s]', tbl.icon .. diagnostic.message, code)
-            end
-            return tbl.message
-          end
-        end
-        return string.format('%s [%s]', diagnostic.message, diagnostic.source)
-      end,
-    },
-    severity_sort = _G.config.lsp.severity_sort,
-    virtual_text = _G.config.lsp.virtual_text.enabled,
-    signs = {
-      text = {
-        [vim.diagnostic.severity.ERROR] = _G.config.icons.diagnostics.error,
-        [vim.diagnostic.severity.WARN] = _G.config.icons.diagnostics.warn,
-        [vim.diagnostic.severity.INFO] = _G.config.icons.diagnostics.info,
-        [vim.diagnostic.severity.HINT] = _G.config.icons.diagnostics.hint,
-      },
-    },
-    underline = true,
-    update_in_insert = _G.config.lsp.update_in_insert,
-  }
-end)
 
 -- vim: ts=2 sts=2 sw=2 et

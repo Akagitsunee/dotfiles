@@ -168,45 +168,58 @@ keymap('n', '<leader>gw', gitsigns_action 'toggle_word_diff', desc_opts 'Toggle 
 keymap('n', '<leader>gl', gitsigns_action 'toggle_linehl', desc_opts 'Toggle line highlight')
 
 -- =============================================================================
--- 🎯 LSP KEYMAPS (Using LSP Saga)
+-- 🎯 LSP KEYMAPS
 -- =============================================================================
--- 📋 Diagnostic Navigation
-keymap('n', '[d', '<cmd>Lspsaga diagnostic_jump_prev<CR>', desc_opts 'Previous diagnostic')
-keymap('n', ']d', '<cmd>Lspsaga diagnostic_jump_next<CR>', desc_opts 'Next diagnostic')
+-- Set per buffer when a server attaches, so buffers without one keep Vim's own
+-- gd/K. Nvim 0.12 already maps grr/gri/grn/gra/grt/gO, K and [d/]d.
+local function organize_imports()
+  vim.lsp.buf.code_action { context = { only = { 'source.organizeImports' }, diagnostics = {} }, apply = true }
+end
 
--- 🔍 Show Diagnostics
-keymap('n', '<leader>cd', '<cmd>Lspsaga show_line_diagnostics<CR>', desc_opts 'Show line diagnostics')
-keymap('n', '<leader>cD', '<cmd>Lspsaga show_cursor_diagnostics<CR>', desc_opts 'Show cursor diagnostics')
+vim.api.nvim_create_autocmd('LspAttach', {
+  group = vim.api.nvim_create_augroup('user.lsp.keymaps', { clear = true }),
+  desc = 'Buffer-local LSP keymaps',
+  callback = function(args)
+    local function map(mode, lhs, rhs, desc)
+      keymap(mode, lhs, rhs, desc_opts(desc, { buffer = args.buf }))
+    end
 
--- ⚡ Code Actions
-keymap('n', '<leader>ca', '<cmd>Lspsaga code_action<CR>', desc_opts 'Code action')
-keymap('v', '<leader>ca', '<cmd>Lspsaga code_action<CR>', desc_opts 'Code action (visual)')
+    -- Navigation through Snacks pickers (a single result jumps straight there)
+    for _, item in ipairs {
+      { 'gd', 'lsp_definitions', 'Go to definition' },
+      { 'gy', 'lsp_type_definitions', 'Go to type definition' },
+      { '<leader>cu', 'lsp_references', 'Find usages' },
+      { '<leader>ci', 'lsp_implementations', 'Implementations' },
+      { '<leader>cs', 'lsp_symbols', 'Document symbols' },
+      { '<leader>cS', 'lsp_workspace_symbols', 'Workspace symbols' },
+      { '<leader>ch', 'lsp_incoming_calls', 'Incoming calls' },
+      { '<leader>cH', 'lsp_outgoing_calls', 'Outgoing calls' },
+    } do
+      map('n', item[1], function()
+        Snacks.picker[item[2]]()
+      end, item[3])
+    end
 
--- 🏷️ Smart Rename
-keymap('n', '<leader>cr', '<cmd>Lspsaga rename<CR>', desc_opts 'Rename symbol')
-keymap('n', '<leader>cR', '<cmd>Lspsaga rename ++project<CR>', desc_opts 'Rename symbol in project')
+    -- Refactoring, with the JetBrains keys beside the leader ones.
+    -- Some terminals send Shift-F6 as F18.
+    for _, lhs in ipairs { '<S-F6>', '<F18>', '<leader>cr' } do
+      map('n', lhs, vim.lsp.buf.rename, 'Rename symbol')
+    end
+    for _, lhs in ipairs { '<M-CR>', '<leader>ca' } do
+      map({ 'n', 'x' }, lhs, vim.lsp.buf.code_action, 'Code action')
+    end
+    for _, lhs in ipairs { '<C-M-o>', '<leader>co' } do
+      map('n', lhs, organize_imports, 'Organize imports')
+    end
+    map('n', '<leader>cR', function()
+      Snacks.rename.rename_file()
+    end, 'Rename file')
+    map('n', '<leader>cc', vim.lsp.codelens.run, 'Run code lens')
+  end,
+})
 
--- 📖 Hover Documentation
-keymap('n', 'K', '<cmd>Lspsaga hover_doc<CR>', desc_opts 'Hover documentation')
-keymap('n', '<leader>K', '<cmd>Lspsaga hover_doc ++keep<CR>', desc_opts 'Persistent hover doc')
-
--- 🎯 Definition & Type Definition
-keymap('n', 'gd', '<cmd>Lspsaga goto_definition<CR>', desc_opts 'Go to definition')
-keymap('n', 'gD', '<cmd>Lspsaga peek_definition<CR>', desc_opts 'Peek definition')
-keymap('n', 'gt', '<cmd>Lspsaga goto_type_definition<CR>', desc_opts 'Go to type definition')
-keymap('n', 'gT', '<cmd>Lspsaga peek_type_definition<CR>', desc_opts 'Peek type definition')
-
--- 🔍 Find References & Implementations
-keymap('n', 'gr', '<cmd>Lspsaga finder<CR>', desc_opts 'Find references and definitions')
-keymap('n', 'gR', '<cmd>Lspsaga finder ref<CR>', desc_opts 'Find references only')
-keymap('n', 'gi', '<cmd>Lspsaga finder imp<CR>', desc_opts 'Find implementations')
-
--- 📋 Outline & Structure
-keymap('n', '<leader>co', '<cmd>Trouble symbols toggle focus=false<CR>', desc_opts 'Toggle symbols outline')
-
--- 📞 Call Hierarchy
-keymap('n', '<leader>ch', '<cmd>Lspsaga incoming_calls<CR>', desc_opts 'Show incoming calls')
-keymap('n', '<leader>cH', '<cmd>Lspsaga outgoing_calls<CR>', desc_opts 'Show outgoing calls')
+-- Diagnostics also come from nvim-lint, so this one stays global.
+keymap('n', '<leader>cd', vim.diagnostic.open_float, desc_opts 'Line diagnostics')
 
 -- =============================================================================
 -- 🔧 FORMATTING & LINTING
@@ -368,26 +381,9 @@ keymap('n', '<leader>uh', function()
   vim.lsp.inlay_hint.enable(not enabled, { bufnr = buf })
 end, desc_opts 'Toggle Inlay Hints')
 
-local signs = {
-  text = {
-    [vim.diagnostic.severity.ERROR] = _G.config.icons.diagnostics.error,
-    [vim.diagnostic.severity.WARN] = _G.config.icons.diagnostics.warn,
-    [vim.diagnostic.severity.INFO] = _G.config.icons.diagnostics.info,
-    [vim.diagnostic.severity.HINT] = _G.config.icons.diagnostics.hint,
-  },
-}
-
 keymap('n', '<leader>ud', function()
-  local current = vim.diagnostic.config()
-  local enabled = current.virtual_text
-
-  vim.diagnostic.config {
-    virtual_text = not enabled,
-    signs = signs,
-    underline = current.underline,
-    update_in_insert = current.update_in_insert,
-    severity_sort = current.severity_sort,
-  }
+  local on = vim.diagnostic.config().virtual_text
+  vim.diagnostic.config { virtual_text = not on and { current_line = true } or false }
 end, desc_opts 'Toggle inline diagnostics')
 
 -- =============================================================================

@@ -28,9 +28,9 @@ return {
   {
     'neovim/nvim-lspconfig',
     event = { 'BufReadPre', 'BufNewFile' },
-    -- mason.nvim and lspsaga are intentionally not dependencies: they load on their own
-    -- triggers (VeryLazy via mason-tool-installer, LspAttach) instead of delaying the
-    -- first buffer. Only the PATH entry mason would add is needed up front.
+    -- mason.nvim is intentionally not a dependency: it loads on VeryLazy via
+    -- mason-tool-installer instead of delaying the first buffer. Only the PATH
+    -- entry mason would add is needed up front.
     config = function(_, opts)
       -- Diagnostic display is configured once, in config/autocmds.lua -- don't
       -- duplicate vim.diagnostic.config() here, it'll race against that call.
@@ -46,6 +46,10 @@ return {
         opts.border = opts.border or _G.config.ui.border -- Use global border
         return orig_util_open_floating_preview(contents, syntax, opts, ...)
       end
+
+      -- On wherever a server offers them; <leader>uh toggles hints per buffer.
+      vim.lsp.inlay_hint.enable(true)
+      vim.lsp.codelens.enable(true)
 
       local servers = opts.servers or {}
       for server_name, server_opts in pairs(servers) do
@@ -125,248 +129,18 @@ return {
       require('mason-tool-installer').run_on_start()
     end,
   },
-  -- LSP Saga for Enhanced LSP UI
-  {
-    'nvimdev/lspsaga.nvim',
-    event = 'LspAttach',
-    config = function()
-      local colors = (_G.get_ui_colors and _G.get_ui_colors()) or _G.config.colors
-      require('lspsaga').setup {
-        -- 🎨 UI Configuration using global design system
-        ui = {
-          -- Use global border setting
-          border = _G.config.ui.border,
-
-          -- Use global color system
-          colors = {
-            normal_bg = colors.panel,
-            title_bg = colors.primary,
-            red = colors.error,
-            magenta = colors.secondary,
-            orange = colors.warning,
-            yellow = colors.warning,
-            green = colors.success,
-            cyan = colors.info,
-            blue = colors.primary,
-            purple = colors.secondary,
-          },
-
-          -- Use global transparency settings
-          winblend = _G.config.ui.winblend,
-        },
-
-        -- 🔍 Diagnostic Configuration
-        diagnostic = {
-          -- ADHD-friendly: Clear visual indicators
-          show_code_action = true,
-          show_source = true,
-          jump_num_shortcut = true,
-
-          -- Use global layout settings
-          max_width = _G.config.layout.popup_max_width,
-          max_height = _G.config.layout.popup_max_height,
-
-          -- Visual consistency
-          text_hl_follow = true,
-          border_follow = true,
-          extend_relatedInformation = true,
-          show_layout = 'float',
-
-          -- ADHD-friendly: Quick, intuitive keybindings
-          keys = {
-            exec_action = 'o',
-            quit = 'q',
-            toggle_or_jump = '<CR>',
-            quit_in_show = { 'q', '<ESC>' },
-          },
-        },
-
-        -- 🏷️ Symbol Outline (Great for ADHD - structural overview)
-        symbol_in_winbar = {
-          enable = false,
-          separator = _G.config.icons.ui.separator.standard,
-          hide_keyword = true,
-          show_file = true,
-          folder_level = 1,
-          respect_root = false,
-          color_mode = true,
-        },
-
-        -- 🔍 Code Action Configuration
-        code_action = {
-          num_shortcut = true,
-          show_server_name = false,
-          extend_gitsigns = true,
-          keys = {
-            quit = { 'q', '<Esc>' },
-            exec = '<CR>',
-          },
-        },
-
-        -- 💡 Lightbulb (Visual cue for available actions)
-        lightbulb = {
-          enable = true,
-          sign = true,
-          virtual_text = false, -- Reduce visual clutter
-        },
-
-        -- 📖 Hover Documentation
-        hover = {
-          max_width = _G.config.layout.popup_max_width,
-          max_height = _G.config.layout.popup_max_height,
-          open_link = 'gx',
-        },
-
-        -- 🔄 Rename Configuration
-        rename = {
-          in_select = true,
-          auto_save = _G.config.behavior.auto_save,
-          project_max_width = _G.config.layout.popup_max_width,
-          project_max_height = _G.config.layout.popup_max_height,
-          keys = {
-            quit = '<C-k>',
-            exec = '<CR>',
-            select = 'x',
-          },
-        },
-
-        -- 🔍 Definition Preview
-        definition = {
-          width = _G.config.layout.popup_max_width,
-          height = _G.config.layout.popup_max_height,
-          keys = {
-            edit = '<C-c>o',
-            vsplit = '<C-c>v',
-            split = '<C-c>i',
-            tabe = '<C-c>t',
-            quit = 'q',
-            close = '<C-c>k',
-          },
-        },
-
-        -- 🔍 References and Implementation
-        finder = {
-          max_height = _G.config.layout.popup_max_height,
-          left_width = 0.3,
-          right_width = 0.3,
-          methods = {},
-          default = 'ref+imp',
-          layout = 'float',
-          silent = false,
-          filter = {},
-          fname_sub = nil,
-          sp_inexist = false,
-          sp_global = false,
-          ly_botright = false,
-          keys = {
-            shuttle = '[w',
-            toggle_or_open = 'o',
-            vsplit = 's',
-            split = 'i',
-            tabe = 't',
-            tabnew = 'r',
-            quit = 'q',
-            close = '<C-c>k',
-          },
-        },
-
-        -- 📋 Call Hierarchy
-        callhierarchy = {
-          layout = 'float',
-          left_width = 0.2,
-          right_width = 0.8,
-          keys = {
-            edit = 'e',
-            vsplit = 's',
-            split = 'i',
-            tabe = 't',
-            close = '<C-c>k',
-            quit = 'q',
-            shuttle = '[w',
-            toggle_or_req = 'u',
-          },
-        },
-
-        -- 🎯 Outline (Document structure - ADHD-friendly overview)
-        outline = {
-          win_position = 'right', -- Consistent with your sidebar_width setting
-          win_width = _G.config.layout.sidebar_width,
-          auto_preview = false,
-          auto_close = true,
-          close_after_jump = false,
-          layout = 'normal',
-          max_height = 0.5,
-          left_width = 0.3,
-          keys = {
-            toggle_or_jump = 'o',
-            quit = 'q',
-            jump = 'e',
-          },
-        },
-
-        -- 🎨 Beacon (Visual feedback for jumps - ADHD helpful)
-        beacon = {
-          enable = true,
-          frequency = 7,
-        },
-
-        -- 📝 Scroll Preview
-        scroll_preview = {
-          scroll_down = '<C-f>',
-          scroll_up = '<C-b>',
-        },
-
-        -- 🎯 Request Timeout
-        request_timeout = 2000,
-      }
-    end,
-    dependencies = {
-      'nvim-tree/nvim-web-devicons',
-      'nvim-treesitter/nvim-treesitter',
-    },
-  },
-  -- Diagnostic viewer - integrates with LSP diagnostics
+  -- Problems panel and symbol outline
   {
     'folke/trouble.nvim',
     dependencies = { 'nvim-tree/nvim-web-devicons' },
-    event = 'LspAttach', -- Load when LSP attaches to buffer
-    opts = {
-      position = 'bottom',
-      height = 10,
-      width = 50,
-      mode = 'workspace_diagnostics',
-      padding = true,
-      auto_preview = false,
-      use_diagnostic_signs = true,
-      -- Use global design system
-      signs = {
-        error = _G.config.icons.diagnostics.error,
-        warning = _G.config.icons.diagnostics.warn,
-        hint = _G.config.icons.diagnostics.hint,
-        information = _G.config.icons.diagnostics.info,
-      },
-    },
+    cmd = 'Trouble',
+    opts = {},
     keys = {
-      {
-        '<leader>xx',
-        '<cmd>Trouble diagnostics toggle<cr>',
-        desc = 'Diagnostics (Trouble)',
-      },
-      {
-        '<leader>xb',
-        '<cmd>Trouble diagnostics toggle filter.buf=0<cr>',
-        desc = 'Buffer Diagnostics (Trouble)',
-      },
-      {
-        '<leader>xL',
-        '<cmd>Trouble loclist toggle<cr>',
-        desc = 'Location List (Trouble)',
-      },
-      {
-        '<leader>xQ',
-        '<cmd>Trouble qflist toggle<cr>',
-        desc = 'Quickfix List (Trouble)',
-      },
+      { '<leader>xx', '<cmd>Trouble diagnostics toggle<cr>', desc = 'Diagnostics (Trouble)' },
+      { '<leader>xb', '<cmd>Trouble diagnostics toggle filter.buf=0<cr>', desc = 'Buffer diagnostics (Trouble)' },
+      { '<leader>xs', '<cmd>Trouble symbols toggle focus=false<cr>', desc = 'Symbols outline (Trouble)' },
+      { '<leader>xL', '<cmd>Trouble loclist toggle<cr>', desc = 'Location list (Trouble)' },
+      { '<leader>xQ', '<cmd>Trouble qflist toggle<cr>', desc = 'Quickfix list (Trouble)' },
     },
     specs = {
       {

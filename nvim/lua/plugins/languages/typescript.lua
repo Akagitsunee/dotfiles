@@ -20,6 +20,8 @@ return {
       opts.servers = vim.tbl_deep_extend('force', opts.servers or {}, {
         vtsls = {
           handlers = handlers,
+          -- vtsls asks the client to run this after organizing imports; it is a no-op outside VS Code.
+          commands = { ['_typescript.didOrganizeImports'] = function() end },
           on_attach = function(client)
             -- Prettier owns formatting, not vtsls
             client.server_capabilities.documentFormattingProvider = false
