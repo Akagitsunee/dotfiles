@@ -8,6 +8,12 @@ local function project_root()
   return Snacks.git.get_root() or vim.uv.cwd()
 end
 
+local function pick(source, in_project)
+  return function()
+    Snacks.picker[source](in_project and { cwd = project_root() } or nil)
+  end
+end
+
 return {
   {
     'folke/snacks.nvim',
@@ -45,6 +51,26 @@ return {
         end,
         desc = 'Explorer (project)',
       },
+      -- JetBrains "Search Everywhere": open buffers, recent and project files.
+      { '<leader><space>', pick('smart', true), desc = 'Search everywhere' },
+      { '<leader>/', pick('grep', true), desc = 'Grep in project' },
+
+      -- Find
+      { '<leader>ff', pick('files', true), desc = 'Files' },
+      { '<leader>fg', pick('grep', true), desc = 'Grep' },
+      { '<leader>fw', pick('grep_word', true), mode = { 'n', 'x' }, desc = 'Word or selection' },
+      { '<leader>fb', pick 'buffers', desc = 'Buffers' },
+      { '<leader>fr', pick 'recent', desc = 'Recent files' },
+      { '<leader>fs', pick 'lsp_symbols', desc = 'Symbols (file)' },
+      { '<leader>fS', pick 'lsp_workspace_symbols', desc = 'Symbols (project)' },
+      { '<leader>fu', pick 'undo', desc = 'Local history (undo tree)' },
+      { '<leader>fc', pick 'commands', desc = 'Commands' },
+      { '<leader>fk', pick 'keymaps', desc = 'Keymaps' },
+      { '<leader>fh', pick 'help', desc = 'Help pages' },
+      { '<leader>fR', pick 'resume', desc = 'Resume last picker' },
+
+      -- Search
+      { '<leader>ss', pick 'lines', desc = 'Lines in buffer' },
     },
   },
 

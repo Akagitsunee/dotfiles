@@ -1,6 +1,5 @@
 local keymap = vim.keymap.set
 local opts = { noremap = true, silent = true }
-local snacks_ok, Snacks = pcall(require, 'snacks')
 
 -- Helper function to merge opts with desc
 local function desc_opts(description, extra_opts)
@@ -231,68 +230,6 @@ keymap('n', '<leader>cl', '<cmd>LintBuffer<cr>', desc_opts 'Lint current buffer'
 
 -- Show linter info for current filetype
 keymap('n', '<leader>cL', '<cmd>LintInfo<cr>', desc_opts 'Show linter info')
-
--- =============================================================================
--- 🔭 Snacks Picker (Fuzzy Finding)
--- =============================================================================
-
--- File Operation
-keymap('n', '<leader>ff', function()
-  if snacks_ok then
-    Snacks.picker.files()
-  else
-    vim.notify('snacks.nvim not loaded', vim.log.levels.WARN)
-  end
-end, desc_opts 'Find files')
-keymap('n', '<leader>fg', function()
-  if snacks_ok then
-    Snacks.picker.grep()
-  else
-    vim.notify('snacks.nvim not loaded', vim.log.levels.WARN)
-  end
-end, desc_opts 'Find (Grep) in files')
-keymap('n', '<leader>fb', function()
-  if snacks_ok then
-    Snacks.picker.buffers()
-  else
-    vim.notify('snacks.nvim not loaded', vim.log.levels.WARN)
-  end
-end, desc_opts 'Find buffers')
-keymap('n', '<leader>fh', function()
-  if snacks_ok then
-    Snacks.picker.help()
-  else
-    vim.notify('snacks.nvim not loaded', vim.log.levels.WARN)
-  end
-end, desc_opts 'Find help')
-keymap('n', '<leader>fk', function()
-  if snacks_ok then
-    Snacks.picker.keymaps()
-  else
-    vim.notify('snacks.nvim not loaded', vim.log.levels.WARN)
-  end
-end, desc_opts 'Find keymaps')
-keymap('n', '<leader>fr', function()
-  if snacks_ok then
-    Snacks.picker.oldfiles()
-  else
-    vim.notify('snacks.nvim not loaded', vim.log.levels.WARN)
-  end
-end, desc_opts 'Recent files')
-keymap('n', '<leader>fc', function()
-  if snacks_ok then
-    Snacks.picker.commands()
-  else
-    vim.notify('snacks.nvim not loaded', vim.log.levels.WARN)
-  end
-end, desc_opts 'Command palette')
-keymap('n', '<leader>fw', function()
-  if snacks_ok then
-    Snacks.picker.grep_word()
-  else
-    vim.notify('snacks.nvim not loaded', vim.log.levels.WARN)
-  end
-end, desc_opts 'Live grep string')
 
 -- ========================================
 -- ⚡ FLASH NAVIGATION KEYMAPS
