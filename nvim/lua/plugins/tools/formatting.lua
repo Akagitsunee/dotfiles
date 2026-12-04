@@ -14,19 +14,9 @@ local function has(bin)
   end
 end
 
--- /usr/bin/java on macOS is a stub that exists without a JDK; java_home tells the truth.
--- Cached for the session: unlike a Mason tool, a new JDK needs a restart anyway.
-local jdk_found
+-- utils.toolchain sees through macOS's /usr/bin/java stub; a new JDK needs a restart anyway.
 local function has_jdk()
-  if jdk_found == nil then
-    if vim.fn.executable '/usr/libexec/java_home' == 1 then
-      vim.fn.system { '/usr/libexec/java_home' }
-      jdk_found = vim.v.shell_error == 0
-    else
-      jdk_found = vim.fn.executable 'java' == 1
-    end
-  end
-  return jdk_found
+  return require('utils.toolchain').has 'java'
 end
 
 -- ============================================================================
@@ -200,7 +190,7 @@ end
 -- ============================================================================
 
 local function format_enabled(bufnr)
-  return _G.config.behavior.format_on_save and vim.b[bufnr].format_on_save ~= false and not vim.b[bufnr].large_file
+  return _G.config.behavior.format_on_save and vim.b[bufnr].format_on_save ~= false and vim.bo[bufnr].filetype ~= 'bigfile'
 end
 
 local function toggle_format(buffer_only)
@@ -324,7 +314,7 @@ return {
 
       -- Automatic runs ignore spawn errors; :LintBuffer reports them.
       local function lint_buf(bufnr, manual)
-        if not vim.api.nvim_buf_is_valid(bufnr) or vim.b[bufnr].large_file or vim.bo[bufnr].buftype ~= '' then
+        if not vim.api.nvim_buf_is_valid(bufnr) or vim.bo[bufnr].filetype == 'bigfile' or vim.bo[bufnr].buftype ~= '' then
           return
         end
         local names = vim.tbl_filter(runnable, linters_for(bufnr))
