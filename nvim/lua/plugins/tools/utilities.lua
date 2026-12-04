@@ -80,6 +80,10 @@ return {
   },
   {
     'vuki656/package-info.nvim',
+    -- It shells out to the package manager, which needs node.
+    cond = function()
+      return vim.fn.executable 'node' == 1
+    end,
     event = { 'BufEnter package.json' },
     dependencies = { 'MunifTanjim/nui.nvim' },
     config = function()
@@ -100,7 +104,7 @@ return {
         autostart = true,
         hide_up_to_date = false,
         hide_unstable_versions = false,
-        package_manager = 'npm',
+        package_manager = 'pnpm',
       }
     end,
   },
