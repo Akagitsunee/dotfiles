@@ -129,10 +129,9 @@ local lsp_fix_all = {
 -- Formatter selection: the project's config wins
 -- ============================================================================
 
--- Global style for files outside a configured project (single quotes, 2 spaces).
--- oxfmt gets its own file: its defaults differ (printWidth 100) and Prettier rejects its keys.
-local PRETTIER_DEFAULT = vim.fn.stdpath 'config' .. '/prettierrc.json'
-local OXFMT_DEFAULT = vim.fn.stdpath 'config' .. '/oxfmtrc.json'
+-- Global style for files outside a configured project, shared by prettierd and oxfmt.
+-- It sets printWidth explicitly because the two tools default to 80 and 100.
+local DEFAULT_STYLE = vim.fn.stdpath 'config' .. '/prettierrc.json'
 
 -- Prettier config (.prettierrc*, prettier.config.*, package.json "prettier") -> prettierd,
 -- biome.json(c) -> biome, otherwise nil. conform's own root detection decides.
@@ -165,7 +164,11 @@ local formatters_by_ft = {
   bash = { 'shfmt' },
   svelte = svelte,
   -- Anything else: language server formatting if one is attached, else trim whitespace.
+  -- Diffs keep theirs: a context line can be a single space.
   ['_'] = function(bufnr)
+    if vim.bo[bufnr].filetype == 'diff' then
+      return {}
+    end
     local lsp = vim.lsp.get_clients { bufnr = bufnr, method = 'textDocument/formatting' }
     return #lsp > 0 and {} or { 'trim_whitespace' }
   end,
@@ -256,12 +259,12 @@ return {
           lsp_fix_all = lsp_fix_all,
           -- prettierd takes exactly one argument (the path), so its fallback style comes
           -- from this env var; it is ignored inside projects with a Prettier config.
-          prettierd = { condition = has 'node', env = { PRETTIERD_DEFAULT_CONFIG = PRETTIER_DEFAULT } },
+          prettierd = { condition = has 'node', env = { PRETTIERD_DEFAULT_CONFIG = DEFAULT_STYLE } },
           biome = { condition = has 'node' },
           oxfmt = {
             condition = has 'node',
             prepend_args = function(self, ctx)
-              return self:cwd(ctx) and {} or { '--config', OXFMT_DEFAULT }
+              return self:cwd(ctx) and {} or { '--config', DEFAULT_STYLE }
             end,
           },
           goimports = { condition = has 'go' },
