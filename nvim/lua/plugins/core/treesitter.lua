@@ -38,11 +38,26 @@ local function build_tools_missing()
   return missing
 end
 
+-- A parser older than the plugin's queries makes start() throw on every open.
+-- Keep regex highlighting then, and say once per language how to fix it.
+local outdated = {}
 local function attach(buf, lang)
   if not vim.treesitter.language.add(lang) then
     return
   end
-  vim.treesitter.start(buf, lang)
+  local ok, err = pcall(vim.treesitter.start, buf, lang)
+  if not ok then
+    if not outdated[lang] then
+      outdated[lang] = true
+      local reason = tostring(err):match '[^\n]*'
+      reason = reason:match '.*:%d+: (.*)' or reason -- drop the file:line prefixes
+      vim.notify(
+        ('Treesitter %s: %s\nUsing regex highlighting. Run :TSUpdate %s to fix it.'):format(lang, reason, lang),
+        vim.log.levels.WARN
+      )
+    end
+    return
+  end
   if not indent_disabled[vim.bo[buf].filetype] then
     vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
   end
