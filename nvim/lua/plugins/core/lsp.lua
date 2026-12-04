@@ -81,7 +81,7 @@ return {
   {
     'mason-org/mason.nvim',
     build = ':MasonUpdate',
-    cmd = 'Mason',
+    cmd = { 'Mason', 'MasonInstall', 'MasonUpdate', 'MasonUninstall', 'MasonLog' },
     config = function()
       local toolchain = require 'utils.toolchain'
       require('mason').setup { ui = { border = _G.config.ui.border } }
@@ -97,7 +97,7 @@ return {
   {
     'WhoIsSethDaniel/mason-tool-installer.nvim',
     dependencies = { 'mason-org/mason.nvim' },
-    lazy = true,
+    cmd = { 'MasonToolsInstall', 'MasonToolsUpdate' },
     -- Loading mason + mason-lspconfig + the tool installer costs ~100 ms of main-thread
     -- time. Do it shortly after startup finished instead of competing with it; the
     -- servers already resolve through $PATH (see utils/toolchain).

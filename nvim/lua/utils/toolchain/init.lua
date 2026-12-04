@@ -52,6 +52,9 @@ M.runtimes = {
     end,
     servers = {
       lua_ls = 'lua-language-server',
+      marksman = 'marksman', -- Markdown links, headings, references
+      rumdl = 'rumdl', -- Markdown lint
+      tombi = 'tombi', -- TOML
     },
     tools = { 'stylua', 'shfmt', 'shellcheck', 'hadolint' },
   },
@@ -62,7 +65,11 @@ M.runtimes = {
       return executable 'node' and executable 'npm'
     end,
     servers = {
+      angularls = 'ngserver',
       bashls = 'bash-language-server',
+      biome = 'biome', -- only in projects with a biome config
+      eslint = 'vscode-eslint-language-server', -- only in projects with an ESLint config
+      oxlint = 'oxlint', -- everywhere else (after/lsp/oxlint.lua)
       cssls = 'vscode-css-language-server',
       graphql = 'graphql-lsp',
       html = 'vscode-html-language-server',
@@ -73,7 +80,7 @@ M.runtimes = {
       vue_ls = 'vue-language-server',
       yamlls = 'yaml-language-server',
     },
-    tools = { 'prettierd', 'oxfmt', 'biome', 'js-debug-adapter' },
+    tools = { 'prettierd', 'oxfmt', 'js-debug-adapter' },
   },
   {
     name = 'go',
