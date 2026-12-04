@@ -81,7 +81,12 @@ return {
       },
       image = { enabled = false },
       explorer = { enabled = false },
-      indent = { enabled = false },
+      indent = {
+        enabled = true,
+        indent = { char = '│' },
+        scope = { enabled = false },
+        animate = { enabled = false },
+      },
       input = { enabled = false },
       notifier = { enabled = false },
       quickfile = { enabled = false },

@@ -66,42 +66,6 @@ return {
       enable_tailwind = false,
     },
   },
-  { -- Add indentation guides even on blank lines
-    'lukas-reineke/indent-blankline.nvim',
-    main = 'ibl',
-    event = { 'BufReadPost', 'BufNewFile' },
-    opts = {
-      indent = {
-        char = '│',
-        tab_char = '│',
-        highlight = 'IblChar',
-      },
-      scope = {
-        enabled = false,
-        show_start = false,
-        show_end = false,
-        highlight = 'IblScopeChar',
-      },
-      whitespace = {
-        remove_blankline_trail = true,
-      },
-      exclude = {
-        filetypes = {
-          'help',
-          'alpha',
-          'dashboard',
-          'NvimTree',
-          'Trouble',
-          'trouble',
-          'lazy',
-          'mason',
-          'notify',
-          'toggleterm',
-          'lazyterm',
-        },
-      },
-    },
-  },
   {
     'folke/zen-mode.nvim',
     event = 'CmdlineEnter',

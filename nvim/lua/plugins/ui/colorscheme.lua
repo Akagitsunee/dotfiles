@@ -148,8 +148,8 @@ local function apply_ui_highlights()
     WinBarNC = { bg = 'NONE', fg = colors.line_number },
     WinSeparator = { fg = colors.subtle, bg = 'NONE' },
     LspInlayHint = { fg = colors.muted, bg = transparent and 'NONE' or colors.bg, italic = true },
-    IblChar = { fg = colors.subtle, nocombine = true },
-    IblScopeChar = { fg = colors.line_number, nocombine = true },
+    SnacksIndent = { fg = colors.subtle, nocombine = true },
+    SnacksIndentScope = { fg = colors.line_number, nocombine = true },
 
     WhichKey = { fg = colors.primary, bg = float_bg },
     WhichKeyNormal = { fg = colors.fg, bg = float_bg },
