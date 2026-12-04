@@ -5,6 +5,13 @@
 -- _G.config (colors, icons, layout) is read by everything below.
 require 'config.globals'
 
+-- Native message and cmdline UI (experimental in 0.12): cmdline at the bottom,
+-- long messages collapse instead of raising the hit-enter prompt.
+local has_ui2, ui2 = pcall(require, 'vim._core.ui2')
+if has_ui2 then
+  ui2.enable {}
+end
+
 -- base46 compiles the theme into Lua files here; colorscheme.lua sources them.
 vim.g.base46_cache = vim.fn.stdpath 'config' .. '/.base46_cache/'
 

@@ -131,7 +131,7 @@ end
 local function apply_ui_highlights()
   local colors = resolve_ui_colors()
   local transparent = _G.config and _G.config.theme and _G.config.theme.transparent_background
-  -- Floating windows (pickers, which-key, noice, notify, ...) must stay opaque even
+  -- Floating windows (pickers, which-key, notifications, ...) must stay opaque even
   -- when the editor background is transparent, otherwise the text behind them shows
   -- through. Only splits (nvim-tree, statusline, winbar, signs) follow the transparency.
   local panel_bg = colors.panel
@@ -162,14 +162,6 @@ local function apply_ui_highlights()
     WhichKeyValue = { fg = colors.muted },
     WhichKeyIcon = { fg = colors.primary },
 
-    NoiceCmdlinePopup = { fg = colors.fg, bg = float_bg },
-    NoiceCmdlinePopupBorder = { fg = colors.subtle, bg = float_bg },
-    NoiceCmdlineIcon = { fg = colors.primary, bg = float_bg },
-    NoiceCmdlineIconSearch = { fg = colors.warning, bg = float_bg },
-    NoiceConfirm = { fg = colors.fg, bg = float_bg },
-    NoiceConfirmBorder = { fg = colors.primary, bg = float_bg },
-    NoiceMini = { fg = colors.fg, bg = float_bg },
-    NotifyBackground = { bg = float_bg },
 
     SnacksPicker = { fg = colors.fg, bg = float_bg },
     SnacksPickerBox = { bg = panel_bg },
