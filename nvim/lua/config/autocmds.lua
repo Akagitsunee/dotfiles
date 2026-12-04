@@ -13,7 +13,6 @@ local augroup = vim.api.nvim_create_augroup
 local groups = {
   ui_enhancements = augroup('UIEnhancements', { clear = true }),
   file_management = augroup('FileManagement', { clear = true }),
-  formatting = augroup('Formatting', { clear = true }),
   focus_management = augroup('FocusManagement', { clear = true }),
   performance = augroup('Performance', { clear = true }),
   general = augroup('General', { clear = true }),

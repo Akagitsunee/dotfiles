@@ -225,11 +225,7 @@ keymap('n', '<leader>cd', vim.diagnostic.open_float, desc_opts 'Line diagnostics
 -- 🔧 FORMATTING & LINTING
 -- =============================================================================
 
--- Toggle format on save
-keymap('n', '<leader>cF', '<cmd>FormatToggle<cr>', desc_opts 'Toggle format on save')
-
-keymap({ 'n', 'v' }, '<leader>cf', '<cmd>Format<cr>', desc_opts 'Format buffer/selection')
-
+-- <leader>cf / <M-L> reformat lives with conform in plugins/tools/formatting.lua.
 keymap('n', '<leader>cl', '<cmd>LintBuffer<cr>', desc_opts 'Lint current buffer')
 
 -- Show linter info for current filetype
