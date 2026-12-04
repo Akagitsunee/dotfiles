@@ -21,6 +21,45 @@ return {
     end,
   },
   { 'tpope/vim-sleuth', event = { 'BufReadPre', 'BufNewFile' } },
+
+  -- Project-wide find & replace with a live preview (JetBrains "Replace in Files").
+  -- Edit the result lines and sync them back, or replace all at once.
+  {
+    'MagicDuck/grug-far.nvim',
+    cmd = 'GrugFar',
+    opts = { headerMaxWidth = 80 },
+    keys = {
+      {
+        '<leader>sr',
+        function()
+          require('grug-far').open()
+        end,
+        desc = 'Replace in files',
+      },
+      {
+        '<leader>sr',
+        function()
+          require('grug-far').with_visual_selection()
+        end,
+        mode = 'x',
+        desc = 'Replace selection in files',
+      },
+      {
+        '<leader>sw',
+        function()
+          require('grug-far').open { prefills = { search = vim.fn.expand '<cword>' } }
+        end,
+        desc = 'Replace word in files',
+      },
+      {
+        '<leader>sf',
+        function()
+          require('grug-far').open { prefills = { paths = vim.fn.expand '%' } }
+        end,
+        desc = 'Replace in current file',
+      },
+    },
+  },
 }
 
 -- vim: ts=2 sts=2 sw=2 et
