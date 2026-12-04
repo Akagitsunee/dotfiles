@@ -123,12 +123,33 @@ In diffview, `q` closes it.
 
 | Key | What it does | JetBrains |
 |---|---|---|
-| `<F9>` | Start or resume debugging | F9 / Ctrl+D |
-| `<F8>` / `<F7>` / `<S-F8>` | Step over / into / out | F8 / F7 / Shift+F8 |
-| `<C-F8>` | Toggle breakpoint | Cmd+F8 |
-| `<leader>d` | All debug keys (conditional breakpoints, debug view, ...) | |
-| `<leader>t` | Tests: run nearest, file, all; debug a test | |
-| `<leader>r` | Run tasks (package.json scripts, go, gradle) | Run configurations |
+| `<F9>`, `<leader>dc` | Start or resume debugging (picks a configuration) | Resume (F9) / Debug (Ctrl+D) |
+| `<S-F9>` | Start debugging (picks a configuration) | Debug (Shift+F9) |
+| `<F8>`, `<leader>do` | Step over | F8 |
+| `<F7>`, `<leader>di` | Step into | F7 |
+| `<S-F8>`, `<leader>dO` | Step out | Shift+F8 |
+| `<M-F9>`, `<leader>dC` | Run to cursor | Opt+F9 |
+| `<C-F8>`, `<leader>db` | Toggle breakpoint | Cmd+F8 |
+| `<leader>dB` / `<leader>dp` | Conditional breakpoint / log point | |
+| `<leader>dx` | Clear all breakpoints | |
+| `<M-F8>`, `<leader>de` | Evaluate the expression under the cursor or the selection | Opt+F8 |
+| `<leader>dw` | Add the expression to the watches | Add to Watches |
+| `<C-F2>`, `<leader>dt` | Stop debugging | Cmd+F2 |
+| `<leader>dl` | Debug the last configuration again | |
+| `<leader>du` / `<leader>dr` | Toggle the debug view / jump to its REPL | Debug (Cmd+5) |
+| `<leader>tt` / `<leader>tf` / `<leader>tT` | Run the nearest test / the file / all tests | Ctrl+Shift+R |
+| `<leader>td` | Debug the nearest test | Ctrl+Shift+D |
+| `<leader>tl` / `<leader>tS` | Rerun the last test run / stop it | |
+| `<leader>ts` / `<leader>to` / `<leader>tO` | Test tree / output of the test / output panel | Run (Cmd+4) |
+| `<leader>rr` | Pick and run a task: package.json scripts, make, go, gradle, tasks.json | Run configurations |
+| `<leader>rl` / `<leader>rt` / `<leader>ra` | Rerun the last task / task list / action on a task | Rerun (Cmd+R) |
+
+The debug view opens with a session and stays open after it ends, so the output is still there.
+`<F9>` lists the configurations for the buffer: `.vscode/launch.json` entries, launch file, attach
+to a Node process, Chrome on the dev server (port from Angular, Vite or Next config), and Vitest or
+Jest when the project has them. Java adds one configuration per main class, Go the dap-go ones.
+On macOS, Ctrl+F2 is taken by "Move focus to the menu bar"; use `<leader>dt` or turn that
+shortcut off in System Settings > Keyboard > Keyboard Shortcuts.
 
 ## Terminal, buffers, windows
 

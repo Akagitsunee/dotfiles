@@ -12,6 +12,7 @@ M.base46 = {
     'diffview',
     'flash',
     'grug_far',
+    'neotest',
     'render-markdown',
     'semantic_tokens',
     'snacks',
