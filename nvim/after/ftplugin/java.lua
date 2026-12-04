@@ -1,7 +1,7 @@
 -- Java through nvim-jdtls (workspace handling and jdtls' extended commands).
 -- Without a JDK or Mason's jdtls, Java buffers just have no language server.
--- Debugging hooks in from an LspAttach handler for the client named 'jdtls'
--- (require('jdtls').setup_dap()); the bundles below already load the adapters.
+-- The java-debug and java-test bundles below make jdtls the debug adapter;
+-- on_attach registers it with nvim-dap.
 local toolchain = require 'utils.toolchain'
 if not toolchain.has 'java' or vim.fn.executable 'jdtls' == 0 then
   return
@@ -37,6 +37,13 @@ require('jdtls').start_or_attach {
   -- vim.lsp.start does not apply vim.lsp.config('*'), so pass the shared capabilities.
   capabilities = vim.lsp.config['*'].capabilities,
   init_options = { bundles = bundles },
+  -- Adapter plus one launch configuration per main class (a dap provider,
+  -- resolved when a session starts). Needs the java-debug bundle.
+  on_attach = function()
+    if #bundles > 0 then
+      require('jdtls').setup_dap { hotcodereplace = 'auto' }
+    end
+  end,
   settings = {
     java = {
       inlayHints = { parameterNames = { enabled = 'all' } },
