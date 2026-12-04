@@ -1,220 +1,378 @@
+-- Formatting (conform.nvim) and linting (nvim-lint).
+--
+-- Save pipeline: :w writes at once, then conform runs async (LSP fix-all, then the
+-- formatter) and writes a second time only if something changed. Typing is never blocked.
+-- Missing tools stay silent; :ConformInfo and :LintInfo explain what is unavailable.
+
+-- ============================================================================
+-- Runtime guards (checked at format time, so tools installed later just work)
+-- ============================================================================
+
+local function has(bin)
+  return function()
+    return vim.fn.executable(bin) == 1
+  end
+end
+
+-- /usr/bin/java on macOS is a stub that exists without a JDK; java_home tells the truth.
+-- Cached for the session: unlike a Mason tool, a new JDK needs a restart anyway.
+local jdk_found
+local function has_jdk()
+  if jdk_found == nil then
+    if vim.fn.executable '/usr/libexec/java_home' == 1 then
+      vim.fn.system { '/usr/libexec/java_home' }
+      jdk_found = vim.v.shell_error == 0
+    else
+      jdk_found = vim.fn.executable 'java' == 1
+    end
+  end
+  return jdk_found
+end
+
+-- ============================================================================
+-- LSP fix-all (ESLint / oxlint) as the first conform step
+-- ============================================================================
+
+-- Client names come from the LSP config; the first attached one wins.
+local FIX_ALL_KINDS = { eslint = 'source.fixAll.eslint', oxlint = 'source.fixAll.oxc' }
+
+local function fix_all_client(bufnr)
+  for _, client in ipairs(vim.lsp.get_clients { bufnr = bufnr, method = 'textDocument/codeAction' }) do
+    if FIX_ALL_KINDS[client.name] then
+      return client
+    end
+  end
+end
+
+-- Apply LSP TextEdits to a list of lines without touching any buffer.
+local function apply_text_edits(lines, edits, encoding)
+  local text = table.concat(lines, '\n') .. '\n'
+  local line_start, pos = {}, 0
+  for i, line in ipairs(lines) do
+    line_start[i], pos = pos, pos + #line + 1
+  end
+  local function offset(p)
+    local line = lines[p.line + 1]
+    if not line then
+      return #text
+    end
+    return line_start[p.line + 1] + vim.str_byteindex(line, encoding, p.character, false)
+  end
+  local spans = {}
+  for _, e in ipairs(edits) do
+    spans[#spans + 1] = { offset(e.range.start), offset(e.range['end']), e.newText }
+  end
+  -- Back to front, so earlier offsets stay valid.
+  table.sort(spans, function(a, b)
+    return a[1] > b[1]
+  end)
+  for _, s in ipairs(spans) do
+    text = text:sub(1, s[1]) .. s[3] .. text:sub(s[2] + 1)
+  end
+  return vim.split(text:gsub('\n$', ''), '\n', { plain = true })
+end
+
+local function edits_for_uri(workspace_edit, uri)
+  local edits = vim.list_extend({}, (workspace_edit.changes or {})[uri] or {})
+  for _, change in ipairs(workspace_edit.documentChanges or {}) do
+    if change.textDocument and change.textDocument.uri == uri then
+      vim.list_extend(edits, change.edits)
+    end
+  end
+  return edits
+end
+
+---@type conform.LuaFormatterConfig
+local lsp_fix_all = {
+  meta = { url = 'https://github.com/microsoft/vscode-eslint', description = 'ESLint / oxlint fix-all code action' },
+  condition = function(_, ctx)
+    return not ctx.range and fix_all_client(ctx.buf) ~= nil
+  end,
+  format = function(_, ctx, lines, callback)
+    local client = assert(fix_all_client(ctx.buf))
+    local uri = vim.uri_from_bufnr(ctx.buf)
+    local params = {
+      textDocument = { uri = uri },
+      range = { start = { line = 0, character = 0 }, ['end'] = { line = #lines, character = 0 } },
+      context = { only = { FIX_ALL_KINDS[client.name] }, diagnostics = {} },
+    }
+    local done = false
+    local function finish(err, out)
+      if not done then
+        done = true
+        callback(err, out)
+      end
+    end
+    local _, request_id = client:request('textDocument/codeAction', params, function(err, actions)
+      if err then
+        return finish(err.message)
+      end
+      local edits = {}
+      for _, action in ipairs(actions or {}) do
+        if action.edit then
+          vim.list_extend(edits, edits_for_uri(action.edit, uri))
+        end
+      end
+      finish(nil, #edits > 0 and apply_text_edits(lines, edits, client.offset_encoding) or lines)
+    end, ctx.buf)
+    -- A busy server (ESLint still loading) must not stall the formatter behind it.
+    vim.defer_fn(function()
+      if not done and request_id then
+        client:cancel_request(request_id)
+      end
+      finish(nil, lines)
+    end, 3000)
+  end,
+}
+
+-- ============================================================================
+-- Formatter selection: the project's config wins
+-- ============================================================================
+
+-- Global style for files outside a configured project (single quotes, 2 spaces).
+-- oxfmt gets its own file: its defaults differ (printWidth 100) and Prettier rejects its keys.
+local PRETTIER_DEFAULT = vim.fn.stdpath 'config' .. '/prettierrc.json'
+local OXFMT_DEFAULT = vim.fn.stdpath 'config' .. '/oxfmtrc.json'
+
+-- Prettier config (.prettierrc*, prettier.config.*, package.json "prettier") -> prettierd,
+-- biome.json(c) -> biome, otherwise nil. conform's own root detection decides.
+local function project_formatter(bufnr)
+  local conform = require 'conform'
+  for _, name in ipairs { 'prettierd', 'biome' } do
+    if conform.get_formatter_info(name, bufnr).cwd then
+      return name
+    end
+  end
+end
+
+local function web(bufnr)
+  return { 'lsp_fix_all', project_formatter(bufnr) or 'oxfmt' }
+end
+
+-- oxfmt cannot format Svelte without the project's svelte compiler; without a project
+-- formatter, the Svelte language server formats instead (lsp_format = 'fallback').
+local function svelte(bufnr)
+  return { 'lsp_fix_all', project_formatter(bufnr) }
+end
+
+local formatters_by_ft = {
+  lua = { 'stylua' },
+  toml = { 'tombi' },
+  go = { 'goimports', 'gofumpt' },
+  java = { 'google-java-format' },
+  kotlin = { 'ktlint' },
+  sh = { 'shfmt' },
+  bash = { 'shfmt' },
+  svelte = svelte,
+  -- Anything else: language server formatting if one is attached, else trim whitespace.
+  ['_'] = function(bufnr)
+    local lsp = vim.lsp.get_clients { bufnr = bufnr, method = 'textDocument/formatting' }
+    return #lsp > 0 and {} or { 'trim_whitespace' }
+  end,
+}
+for _, ft in ipairs {
+  'javascript',
+  'javascriptreact',
+  'typescript',
+  'typescriptreact',
+  'json',
+  'jsonc',
+  'css',
+  'scss',
+  'less',
+  'html',
+  'htmlangular',
+  'vue',
+  'graphql',
+  'yaml',
+  'markdown',
+} do
+  formatters_by_ft[ft] = web
+end
+
+-- ============================================================================
+-- Toggles and manual formatting
+-- ============================================================================
+
+local function format_enabled(bufnr)
+  return _G.config.behavior.format_on_save and vim.b[bufnr].format_on_save ~= false and not vim.b[bufnr].large_file
+end
+
+local function toggle_format(buffer_only)
+  local state
+  if buffer_only then
+    vim.b.format_on_save = vim.b.format_on_save == false
+    state = vim.b.format_on_save
+  else
+    _G.config.behavior.format_on_save = not _G.config.behavior.format_on_save
+    state = _G.config.behavior.format_on_save
+  end
+  local scope = buffer_only and 'buffer' or 'global'
+  vim.notify(('Format on save %s (%s)'):format(state and 'on' or 'off', scope), vim.log.levels.INFO, { title = 'Formatting' })
+end
+
+-- Formats the visual selection in visual mode, else the whole buffer.
+local function reformat()
+  require('conform').format { async = true }
+end
+
 return {
   {
     'stevearc/conform.nvim',
-    event = { 'BufWritePre', 'BufNewFile' },
+    event = 'BufWritePre',
     cmd = { 'ConformInfo', 'Format', 'FormatToggle' },
-    config = function()
-      local conform = require 'conform'
-
-      -- 🎯 Formatter Configuration
-      conform.setup {
-        formatters_by_ft = {
-          lua = { 'stylua' },
-          javascript = { 'prettierd' },
-          typescript = { 'prettierd' },
-          javascriptreact = { 'prettierd' },
-          typescriptreact = { 'prettierd' },
-          json = { 'prettierd' },
-          yaml = { 'prettierd' },
-          markdown = { 'prettierd' },
-          html = { 'prettierd' },
-          css = { 'prettierd' },
-          scss = { 'prettierd' },
-          svelte = { 'prettierd' },
-          vue = { 'prettierd' },
-          -- python = { "isort", "black" },
-          -- java = { "google-java-format" },
-          go = vim.fn.executable 'goimports' == 1 and { 'goimports', 'gofumpt' } or nil,
-          sh = { 'shfmt' },
-        },
-
-        -- 🎨 Visual Formatting Options
-        format_on_save = function(bufnr)
-          -- Respect global setting from config
-          if not _G.config.behavior.format_on_save then
-            return false
-          end
-
-          -- Skip formatting for large files (performance)
-          local max_filesize = 100 * 1024 -- 100 KB
-          local ok, stats = pcall(vim.uv.fs_stat, vim.api.nvim_buf_get_name(bufnr))
-          if (ok and stats and stats.size > max_filesize) or vim.b[bufnr].large_file then
-            return false
-          end
-
-          -- prettierd's first call has to start its daemon, so leave room for that.
-          return {
-            timeout_ms = 2000,
-            lsp_format = 'fallback',
-          }
+    keys = {
+      { '<leader>cf', reformat, mode = { 'n', 'x' }, desc = 'Reformat (buffer / selection)' },
+      -- Ghostty sends Alt-Shift-L for Cmd-Opt-L (JetBrains "Reformat Code").
+      { '<M-L>', reformat, mode = { 'n', 'x' }, desc = 'Reformat (buffer / selection)' },
+      {
+        '<leader>uf',
+        function()
+          toggle_format(false)
         end,
+        desc = 'Toggle format on save (global)',
+      },
+      {
+        '<leader>uF',
+        function()
+          toggle_format(true)
+        end,
+        desc = 'Toggle format on save (buffer)',
+      },
+    },
+    config = function()
+      require('conform').setup {
+        formatters_by_ft = formatters_by_ft,
+        default_format_opts = { lsp_format = 'fallback' },
+        format_after_save = function(bufnr)
+          if format_enabled(bufnr) then
+            return {}
+          end
+        end,
+        -- Missing tools are expected (no node, Go or JDK); :ConformInfo lists them.
+        notify_no_formatters = false,
 
         formatters = {
-          -- stylua reads nvim/.stylua.toml by itself, no extra args needed.
-          --
-          -- prettierd accepts exactly ONE argument (the file path) and has no
-          -- CLI options: extra flags make it fail with "Only a single file path
-          -- is supported". Defaults therefore live in a config file that prettierd
-          -- only uses when a project has no prettier config of its own.
-          prettierd = {
-            env = { PRETTIERD_DEFAULT_CONFIG = vim.fn.stdpath 'config' .. '/prettierrc.json' },
+          lsp_fix_all = lsp_fix_all,
+          -- prettierd takes exactly one argument (the path), so its fallback style comes
+          -- from this env var; it is ignored inside projects with a Prettier config.
+          prettierd = { condition = has 'node', env = { PRETTIERD_DEFAULT_CONFIG = PRETTIER_DEFAULT } },
+          biome = { condition = has 'node' },
+          oxfmt = {
+            condition = has 'node',
+            prepend_args = function(self, ctx)
+              return self:cwd(ctx) and {} or { '--config', OXFMT_DEFAULT }
+            end,
           },
+          goimports = { condition = has 'go' },
+          gofumpt = { condition = has 'go' },
+          ['google-java-format'] = { condition = has_jdk },
+          ktlint = { condition = has_jdk },
         },
       }
 
-      -- 🎮 User Commands for Manual Control
-      vim.api.nvim_create_user_command('Format', function()
-        require('conform').format { timeout_ms = 2000, lsp_format = 'fallback' }
-      end, { desc = 'Format current buffer with smart detection' })
+      vim.api.nvim_create_user_command('Format', function(args)
+        local range
+        if args.count ~= -1 then
+          local last = vim.api.nvim_buf_get_lines(0, args.line2 - 1, args.line2, true)[1]
+          range = { start = { args.line1, 0 }, ['end'] = { args.line2, #last } }
+        end
+        require('conform').format { async = true, range = range }
+      end, { range = true, desc = 'Format buffer or range' })
 
-      vim.api.nvim_create_user_command('FormatToggle', function()
-        _G.config.behavior.format_on_save = not _G.config.behavior.format_on_save
-
-        local status = _G.config.behavior.format_on_save and 'enabled' or 'disabled'
-        local icon = _G.config.behavior.format_on_save and (_G.config.icons and _G.config.icons.ui.check or '✓')
-          or (_G.config.icons and _G.config.icons.ui.close or '✗')
-
-        require 'notify'('Format on save ' .. status, _G.config.behavior.format_on_save and 'info' or 'warn', {
-          title = 'Formatting',
-          icon = icon,
-        })
-      end, {
-        desc = 'Toggle format on save',
-      })
-
-      -- Note: Keymaps are defined in config/keymaps.lua
+      vim.api.nvim_create_user_command('FormatToggle', function(args)
+        toggle_format(args.bang)
+      end, { bang = true, desc = 'Toggle format on save (! = buffer only)' })
     end,
   },
 
-  -- 🔍 Code Linting with nvim-lint
+  -- ============================================================================
+  -- Linting: only what no language server covers
+  -- ============================================================================
+  -- ESLint/oxlint, Markdown (rumdl), YAML (yamlls) and shellcheck (bashls) run as LSPs.
   {
     'mfussenegger/nvim-lint',
-    event = { 'BufReadPre', 'BufNewFile' },
+    event = { 'BufReadPost', 'BufNewFile' },
     cmd = { 'LintBuffer', 'LintInfo' },
     config = function()
       local lint = require 'lint'
 
-      -- 🎯 Linter Configuration
       lint.linters_by_ft = {
-        javascript = { 'eslint_d' },
-        typescript = { 'eslint_d' },
-        javascriptreact = { 'eslint_d' },
-        typescriptreact = { 'eslint_d' },
-        -- python = { "pylint", "mypy" },
-        svelte = { 'eslint_d' },
-        markdown = { 'markdownlint' },
-        yaml = { 'yamllint' },
         go = { 'golangcilint' },
         dockerfile = { 'hadolint' },
-        sh = { 'shellcheck' },
-        -- Lua has no linter here on purpose: Mason's luacheck is built against the system
-        -- Lua 5.5 and crashes on load ("attempt to assign to const variable"), so it
-        -- silently produced no diagnostics. lua_ls already reports them.
       }
+      -- Linters that need a toolchain besides their own binary.
+      local needs = { golangcilint = 'go' }
 
-      -- ⚡ Smart Linting Function
-      local function smart_lint()
-        local bufnr = vim.api.nvim_get_current_buf()
-        local bufname = vim.api.nvim_buf_get_name(bufnr)
+      local function runnable(name)
+        local linter = lint.linters[name]
+        if type(linter) == 'function' then
+          linter = linter()
+        end
+        local cmd = type(linter.cmd) == 'function' and linter.cmd() or linter.cmd
+        return vim.fn.executable(cmd) == 1 and (not needs[name] or vim.fn.executable(needs[name]) == 1)
+      end
 
-        -- 🛡️ Immediately exit if this is a temporary kubectl file
-        if bufname:find 'kubectl%-edit' then
+      local function linters_for(bufnr)
+        return lint.linters_by_ft[vim.bo[bufnr].filetype] or {}
+      end
+
+      -- Automatic runs ignore spawn errors; :LintBuffer reports them.
+      local function lint_buf(bufnr, manual)
+        if not vim.api.nvim_buf_is_valid(bufnr) or vim.b[bufnr].large_file or vim.bo[bufnr].buftype ~= '' then
           return
         end
-        -- Skip linting for large files (performance)
-        local max_filesize = 200 * 1024 -- 200 KB
-        local ok, stats = pcall(vim.uv.fs_stat, vim.api.nvim_buf_get_name(bufnr))
-        if ok and stats and stats.size > max_filesize then
-          return
-        end
-
-        -- Skip if file is not modifiable
-        if not vim.bo[bufnr].modifiable then
-          return
-        end
-
-        -- 🔍 Conditionally run eslint_d ONLY if config is present
-        local names = lint._resolve_linter_by_ft(vim.bo[bufnr].filetype)
-        local linters_to_run = {}
-
-        for _, name in ipairs(names) do
-          if name == 'eslint_d' then
-            local eslint_root = vim.fs.find({
-              '.eslintrc',
-              '.eslintrc.js',
-              '.eslintrc.cjs',
-              '.eslintrc.yaml',
-              '.eslintrc.yml',
-              '.eslintrc.json',
-              'eslint.config.js',
-              'eslint.config.mjs',
-              'eslint.config.cjs',
-              'package.json',
-            }, { path = vim.api.nvim_buf_get_name(bufnr), upward = true })[1]
-
-            if eslint_root then
-              table.insert(linters_to_run, name)
-            end
-          else
-            table.insert(linters_to_run, name)
-          end
-        end
-
-        if #linters_to_run > 0 then
-          lint.try_lint(linters_to_run)
+        local names = vim.tbl_filter(runnable, linters_for(bufnr))
+        if #names > 0 then
+          vim.api.nvim_buf_call(bufnr, function()
+            lint.try_lint(names, { ignore_errors = not manual })
+          end)
         end
       end
 
-      -- 🔄 Auto-lint Events (Optimized for Performance)
-      local lint_group = vim.api.nvim_create_augroup('SmartLinting', { clear = true })
-
-      -- Lint after file operations
-      vim.api.nvim_create_autocmd({ 'BufWritePost', 'BufReadPost' }, {
-        group = lint_group,
-        callback = smart_lint,
-        desc = 'Lint after file operations',
-      })
-
-      -- Lint after leaving insert mode (with debounce)
-      local lint_timer = nil
-      vim.api.nvim_create_autocmd('InsertLeave', {
-        group = lint_group,
-        callback = function()
-          if lint_timer then
-            vim.fn.timer_stop(lint_timer)
-          end
-
-          lint_timer = vim.fn.timer_start(_G.config.behavior.diagnostic_delay or 500, function()
-            smart_lint()
-            lint_timer = nil
-          end)
+      -- One debounce timer per buffer, so a pending lint never hits the wrong buffer.
+      local timers = {}
+      local group = vim.api.nvim_create_augroup('Linting', { clear = true })
+      vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufWritePost', 'InsertLeave' }, {
+        group = group,
+        desc = 'Lint (debounced per buffer)',
+        -- The filetype is checked when the timer fires: on the first BufReadPost it is not set yet.
+        callback = function(args)
+          local timer = timers[args.buf] or assert(vim.uv.new_timer())
+          timers[args.buf] = timer
+          timer:start(
+            _G.config.behavior.diagnostic_delay,
+            0,
+            vim.schedule_wrap(function()
+              lint_buf(args.buf, false)
+            end)
+          )
         end,
-        desc = 'Lint after leaving insert mode (debounced)',
+      })
+      vim.api.nvim_create_autocmd('BufWipeout', {
+        group = group,
+        callback = function(args)
+          local timer = timers[args.buf]
+          if timer then
+            timer:close()
+            timers[args.buf] = nil
+          end
+        end,
       })
 
-      -- 🎮 User Commands
-      vim.api.nvim_create_user_command('LintBuffer', smart_lint, {
-        desc = 'Lint current buffer',
-      })
+      vim.api.nvim_create_user_command('LintBuffer', function()
+        lint_buf(vim.api.nvim_get_current_buf(), true)
+      end, { desc = 'Lint current buffer' })
 
       vim.api.nvim_create_user_command('LintInfo', function()
-        local ft = vim.bo.filetype
-        local linters = lint.linters_by_ft[ft] or {}
-
-        if #linters == 0 then
-          require 'notify'('No linters configured for ' .. ft, 'info', {
-            title = 'Linting',
-          })
-        else
-          require 'notify'('Active linters: ' .. table.concat(linters, ', '), 'info', {
-            title = 'Linting',
-          })
+        local bufnr = vim.api.nvim_get_current_buf()
+        local lines = {}
+        for _, name in ipairs(linters_for(bufnr)) do
+          lines[#lines + 1] = ('%s %s'):format(runnable(name) and '✓' or '✗ (binary or its runtime missing)', name)
         end
-      end, {
-        desc = 'Show active linters for current filetype',
-      })
-
-      -- Note: Keymaps are defined in config/keymaps.lua
+        local msg = #lines > 0 and table.concat(lines, '\n') or ('No linters for ' .. vim.bo[bufnr].filetype)
+        vim.notify(msg, vim.log.levels.INFO, { title = 'Linting' })
+      end, { desc = 'Show linters for the current filetype' })
     end,
   },
 }
