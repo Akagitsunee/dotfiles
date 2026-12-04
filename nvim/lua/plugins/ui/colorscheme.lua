@@ -274,6 +274,20 @@ local function refresh_theme_ui()
   apply_theme_overrides()
 end
 
+-- Cheap startup path: source the compiled cache. A file that fails to load is a
+-- corrupt cache, so say so and rebuild it instead of starting half-themed.
+local function load_theme_cache()
+  for _, name in ipairs(vim.fn.readdir(vim.g.base46_cache)) do
+    local ok, err = pcall(dofile, vim.g.base46_cache .. name)
+    if not ok then
+      vim.notify(('base46 cache file %q is corrupt, rebuilding it:\n%s'):format(name, err), vim.log.levels.ERROR)
+      refresh_theme_ui()
+      return
+    end
+  end
+  apply_theme_overrides()
+end
+
 _G.apply_ui_highlights = apply_ui_highlights
 _G.apply_theme_overrides = apply_theme_overrides
 _G.refresh_theme_ui = refresh_theme_ui
@@ -387,9 +401,9 @@ return {
         end,
       })
 
-      -- config/init.lua sources the compiled cache and then calls
-      -- apply_theme_overrides(); a full recompile is only needed when it is stale.
-      if not cache_is_fresh() then
+      if cache_is_fresh() then
+        load_theme_cache()
+      else
         refresh_theme_ui()
       end
       require('config.theme_sync').setup()

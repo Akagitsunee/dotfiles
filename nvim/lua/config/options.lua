@@ -214,10 +214,6 @@ create_or_replace_user_command('ThemeInfo', function()
   print('Bold functions: ' .. tostring(_G.config.theme.bold_functions))
 end, { desc = 'Show current theme information' })
 
-create_or_replace_user_command('OpenErrorLog', function()
-  vim.cmd('edit ' .. vim.fn.fnameescape(_G.config_log_file))
-end, { desc = 'Open the config error log' })
-
 -- ============================================================================
 -- 📂 FILE EXPLORER SETTINGS
 -- ============================================================================
