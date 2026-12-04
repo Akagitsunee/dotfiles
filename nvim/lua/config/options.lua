@@ -143,12 +143,16 @@ opt.shortmess:append 'W' -- Don't show "written" when writing
 opt.shortmess:append 'F' -- Don't show file info when editing
 
 -- ============================================================================
--- 🎯 FOLDING (Enhanced with nvim-ufo)
+-- 🎯 FOLDING
 -- ============================================================================
-opt.foldcolumn = '0' -- Show fold column
-opt.foldlevel = 99 -- High fold level (nvim-ufo handles this)
-opt.foldlevelstart = 99 -- Start with all folds open
-opt.foldenable = true -- Enable folding
+-- Treesitter folds, computed incrementally by core; buffers without a parser
+-- simply have none. snacks.bigfile switches big files back to manual.
+opt.foldmethod = 'expr'
+opt.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
+opt.foldtext = "v:lua.require'utils.fold'.text()"
+opt.foldcolumn = '0'
+opt.foldlevel = 99 -- start with everything open; zM / zR close / open all
+opt.foldlevelstart = 99
 
 -- ============================================================================
 -- 🌍 GLOBAL VARIABLES
