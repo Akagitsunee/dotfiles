@@ -5,8 +5,6 @@ _G.config = {
   -- 🎨 VISUAL DESIGN
   ui = {
     border = 'rounded', -- Plugin floats (Mason, Lazy, diagnostics); core floats use winborder
-    borderchars = { '─', '│', '─', '│', '╭', '╮', '╯', '╰' },
-    transparency = 0.9, -- Global transparency level
     -- Keep floats fully opaque: with blend > 0 the blank cells of a float let the
     -- text underneath bleed through (pickers, Lazy, which-key, completion menu).
     blend = 0, -- Popup (pum) blend amount
@@ -33,20 +31,7 @@ _G.config = {
   -- 📐 SPACING & LAYOUT
   layout = {
     indent_size = 2, -- Global indentation
-    line_spacing = 0, -- Additional line spacing
-    sidebar_width = 50, -- File explorer width
-    popup_max_height = 15, -- Max height for popups
-    popup_max_width = 80, -- Max width for popups
-    scroll_context = 10,
-    -- For dynamic, responsive notifications
-    notification_max_height_percent = 0.75,
-    notification_max_width_percent = 0.75,
-  },
-
-  -- 🔤 TYPOGRAPHY
-  fonts = {
-    size = 15, -- Font size (if using GUI)
-    family = 'JetBrainsMono Nerd Font', -- Font family preference
+    scroll_context = 10, -- scrolloff
   },
 
   -- 🎯 ICONS & SYMBOLS (Consistent across all plugins)
@@ -97,11 +82,6 @@ _G.config = {
       search = ' ',
       tag = ' ',
     },
-    tab = {
-      head = '󰓩 ',
-      active = ' ',
-      inactive = ' ',
-    },
     kinds = { -- LSP completion item kinds
       Copilot = ' ',
       Text = '󰉿 ',
@@ -130,28 +110,6 @@ _G.config = {
       Operator = ' ',
       TypeParameter = ' ',
     },
-    groups_simple = {
-      ai = '󰚩 ',
-      code = '󰅱 ',
-      debug = '󰃤 ',
-      explorer = '󰙅 ',
-      file = '',
-      git = ' ',
-      hunks = '󰊢 ',
-      quit = '󰗼 ',
-      search = '󰍉 ',
-      ui = '󰙵 ',
-      project = '󰏗 ',
-      paste = '󰆒 ',
-      diagnostics = '󱖫 ',
-      buffer = '󰓩 ',
-      windows = '󱂬 ',
-      go_to = '󰌑 ',
-      surround = '󰅪',
-      fold = '󰙴 ',
-      prev = '󰁅 ',
-      next = '󰁄 ',
-    },
     groups = {
       ai = '󰚩 ',
       code = '󰅱 ',
@@ -178,8 +136,6 @@ _G.config = {
   -- ⚙️ BEHAVIOR SETTINGS
   behavior = {
     format_on_save = true, -- Auto-format files
-    scroll_context = 8, -- Lines to keep visible when scrolling
-    completion_delay = 100, -- Completion trigger delay (ms)
     diagnostic_delay = 500, -- Diagnostic update delay (ms)
     timeout_len = 250, -- Which-key timeout
     update_time = 300,
@@ -187,11 +143,8 @@ _G.config = {
 
   -- 🎭 THEME SETTINGS
   theme = {
-    name = 'onedark', -- Default colorscheme
+    -- The base46 theme itself lives in lua/nvconfig.lua.
     transparent_background = false,
-    italic_comments = true,
-    italic_keywords = false,
-    bold_functions = true,
   },
 }
 

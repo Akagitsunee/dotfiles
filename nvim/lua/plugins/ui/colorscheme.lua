@@ -112,7 +112,6 @@ local function apply_base46_theme(theme, opts)
   end
 
   nvconfig.base46.theme = theme
-  _G.config.theme.name = theme
   if opts.persist then
     persist_base46_theme(theme)
   end
