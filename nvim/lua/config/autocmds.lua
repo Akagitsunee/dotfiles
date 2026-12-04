@@ -61,6 +61,24 @@ autocmd('FileType', {
   end,
 })
 
+-- Without this, :q in the last file window leaves the explorer sidebar alone
+-- on screen and a second :q is needed.
+autocmd('QuitPre', {
+  group = groups.ui,
+  desc = 'Quit when only the explorer would be left',
+  callback = function()
+    vim.schedule(function()
+      for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+        local is_split = vim.api.nvim_win_get_config(win).relative == ''
+        if is_split and not vim.bo[vim.api.nvim_win_get_buf(win)].filetype:match '^snacks_' then
+          return
+        end
+      end
+      vim.cmd(#vim.api.nvim_list_tabpages() > 1 and 'tabclose' or 'qa')
+    end)
+  end,
+})
+
 -- ============================================================================
 -- 💾 FILES
 -- ============================================================================

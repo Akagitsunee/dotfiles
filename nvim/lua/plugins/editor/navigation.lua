@@ -1,79 +1,49 @@
+-- ============================================================================
+-- Navigation: Snacks picker + explorer, flash
+-- ============================================================================
+-- Pickers and the explorer open at the project root: the git root of the
+-- current file, else the cwd. The cwd itself never changes behind your back.
+
+local function project_root()
+  return Snacks.git.get_root() or vim.uv.cwd()
+end
+
 return {
-  -- 🔍 Snacks Finder - Fuzzy Finder
   {
     'folke/snacks.nvim',
     ---@type snacks.Config
     opts = {
+      -- JetBrains-style project view; also opens for `nvim .` and directories.
+      explorer = { enabled = true, replace_netrw = true },
       picker = {
-        enabled = true,
-        exclude = { -- add folder names here to exclude
-          -- 📦 Package managers & build tools
-          'node_modules/',
-          '%.lock',
-          'package%-lock%.json',
-          'yarn%.lock',
-          'pnpm%-lock%.yaml',
-          'npm%-shrinkwrap%.json',
-          'bun%-lock%.b',
-          '%.pnp%.c?js',
-          '%.toml', -- optional: cargo, poetry, etc.
-
-          -- 🧪 Test snapshots / coverage / build artifacts
-          '__snapshots__/',
-          'coverage/',
-          'dist/',
-          'build/',
-          'target/',
-          '%.class',
-          '%.jar',
-          '%.wasm',
-          '%.map', -- source maps
-
-          -- 🗃️ VCS and dotdirs
-          '%.git/',
-          '%.gitignore',
-          '%.gitattributes',
-          '%.svn/',
-          '%.hg/',
-          '%.env',
-          '%.editorconfig',
-          '%.prettier.*',
-          '%.eslint.*',
-
-          -- 📁 pnpm / monorepo extras
-          'pnpm/store',
-          'pnpm%-store/',
-          '%.turbo/',
-          '%.nx/',
-          '%.yalc/',
-          '.yalc/',
-
-          -- 💻 System / macOS / Linux clutter
-          '%.DS_Store',
-          '%.Trash',
-          'Icon%?',
-
-          -- 🪣 Caches / logs / temporary files
-          '%.cache/',
-          '%.npm/',
-          '%.yarn/',
-          'log/',
-          'logs/',
-          '%.log',
-          '%.tmp',
-          '%.bak',
-          '%.swp',
-          '%.swo',
-
-          -- 📚 Static site / frontend framework output
-          'public/',
-          'out/',
-          'storybook%-static/',
-          '.next/',
-          '.svelte%-kit/',
-          '.vite/',
-          '.astro/',
+        enabled = true, -- also takes over vim.ui.select (code actions, ...)
+        -- fd/rg already skip .gitignore'd files; dotfiles stay visible like in JetBrains.
+        sources = {
+          files = { hidden = true },
+          grep = { hidden = true },
+          explorer = {
+            hidden = true,
+            win = {
+              list = {
+                keys = {
+                  -- Leave <C-j>/<C-k> to vim-tmux-navigator.
+                  ['<c-j>'] = false,
+                  ['<c-k>'] = false,
+                },
+              },
+            },
+          },
         },
+        exclude = { '.DS_Store' },
+      },
+    },
+    keys = {
+      {
+        '<leader>e',
+        function()
+          Snacks.explorer { cwd = project_root() }
+        end,
+        desc = 'Explorer (project)',
       },
     },
   },
@@ -141,128 +111,6 @@ return {
     },
     -- Keys defined in config/keymaps.lua
   },
-  {
-    'nvim-tree/nvim-tree.lua',
-    cmd = { 'NvimTreeToggle', 'NvimTreeFindFile', 'NvimTreeFocus' },
-    dependencies = { 'nvim-tree/nvim-web-devicons' },
-    config = function()
-      local api = require 'nvim-tree.api'
-
-      local function on_attach(bufnr)
-        api.config.mappings.default_on_attach(bufnr)
-
-        -- <C-k> (node info) would shadow vim-tmux-navigator's "focus up" inside the tree.
-        pcall(vim.keymap.del, 'n', '<C-k>', { buffer = bufnr })
-
-        local function map(lhs, rhs, desc)
-          vim.keymap.set('n', lhs, rhs, { buffer = bufnr, noremap = true, silent = true, nowait = true, desc = desc })
-        end
-
-        map('l', api.node.open.edit, 'Open')
-        map('h', api.node.navigate.parent_close, 'Close Directory')
-        map('v', api.node.open.vertical, 'Open Vertical Split')
-        map('H', api.tree.toggle_hidden_filter, 'Toggle Dotfiles')
-        map('I', api.tree.toggle_gitignore_filter, 'Toggle Git Ignore')
-      end
-
-      require('nvim-tree').setup {
-        on_attach = on_attach,
-        disable_netrw = true,
-        hijack_netrw = true,
-        sync_root_with_cwd = true,
-        respect_buf_cwd = true,
-        update_focused_file = {
-          enable = true,
-          update_root = true,
-        },
-        view = {
-          side = 'left',
-          width = 30,
-          preserve_window_proportions = true,
-          signcolumn = 'no',
-          number = false,
-          relativenumber = false,
-        },
-        renderer = {
-          root_folder_label = function(path)
-            return '  ' .. vim.fn.fnamemodify(path, ':t')
-          end,
-          highlight_git = true,
-          highlight_opened_files = 'name',
-          indent_markers = {
-            enable = true,
-            inline_arrows = true,
-            icons = {
-              corner = '└',
-              edge = '│',
-              item = '│',
-              bottom = '─',
-              none = ' ',
-            },
-          },
-          icons = {
-            git_placement = 'after',
-            modified_placement = 'after',
-            padding = ' ',
-            show = {
-              file = true,
-              folder = true,
-              folder_arrow = true,
-              git = true,
-              modified = true,
-            },
-            glyphs = {
-              default = _G.config.icons.ui.file,
-              symlink = ' ',
-              bookmark = '󰆤 ',
-              modified = _G.config.icons.ui.modified,
-              folder = {
-                arrow_closed = '',
-                arrow_open = '',
-                default = _G.config.icons.ui.folder_closed,
-                open = _G.config.icons.ui.folder_open,
-                empty = ' ',
-                empty_open = ' ',
-                symlink = ' ',
-                symlink_open = ' ',
-              },
-              git = {
-                unstaged = '',
-                staged = '',
-                unmerged = '',
-                renamed = '󰁕',
-                untracked = '',
-                deleted = '󰍵',
-                ignored = '',
-              },
-            },
-          },
-        },
-        modified = {
-          enable = true,
-          show_on_dirs = true,
-          show_on_open_dirs = true,
-        },
-        filters = {
-          dotfiles = false,
-          git_ignored = true,
-          custom = { '.DS_Store' },
-        },
-        actions = {
-          open_file = {
-            quit_on_open = false,
-            resize_window = true,
-          },
-        },
-        diagnostics = {
-          enable = true,
-          show_on_dirs = true,
-        },
-        git = {
-          enable = true,
-          ignore = false,
-        },
-      }
-    end,
-  },
 }
+
+-- vim: ts=2 sts=2 sw=2 et

@@ -133,7 +133,7 @@ local function apply_ui_highlights()
   local transparent = _G.config and _G.config.theme and _G.config.theme.transparent_background
   -- Floating windows (pickers, which-key, notifications, ...) must stay opaque even
   -- when the editor background is transparent, otherwise the text behind them shows
-  -- through. Only splits (nvim-tree, statusline, winbar, signs) follow the transparency.
+  -- through. Only splits (explorer, statusline, winbar, signs) follow the transparency.
   local panel_bg = colors.panel
   local float_bg = colors.panel
   local surface_bg = colors.surface
@@ -191,23 +191,6 @@ local function apply_ui_highlights()
     SnacksPickerGitStatusIgnored = { fg = colors.muted },
     SnacksPickerGitStatusUnmerged = { fg = colors.error },
 
-    NvimTreeNormal = { fg = colors.fg, bg = split_bg },
-    NvimTreeNormalNC = { fg = colors.fg, bg = split_bg },
-    NvimTreeEndOfBuffer = { fg = colors.panel, bg = split_bg },
-    NvimTreeWinSeparator = { fg = colors.subtle, bg = split_bg },
-    NvimTreeCursorLine = { bg = split_surface_bg },
-    NvimTreeRootFolder = { fg = colors.primary, bg = split_bg, bold = true },
-    NvimTreeFolderName = { fg = colors.fg, bg = split_bg },
-    NvimTreeOpenedFolderName = { fg = colors.primary, bg = split_bg, bold = true },
-    NvimTreeEmptyFolderName = { fg = colors.muted, bg = split_bg },
-    NvimTreeFolderIcon = { fg = colors.primary, bg = split_bg },
-    NvimTreeFolderArrowClosed = { fg = colors.subtle, bg = split_bg },
-    NvimTreeFolderArrowOpen = { fg = colors.subtle, bg = split_bg },
-    NvimTreeSpecialFile = { fg = colors.info, bg = split_bg, underline = true },
-    NvimTreeGitDirty = { fg = colors.warning, bg = split_bg },
-    NvimTreeGitNew = { fg = colors.success, bg = split_bg },
-    NvimTreeGitDeleted = { fg = colors.error, bg = split_bg },
-    NvimTreeIndentMarker = { fg = colors.subtle, bg = split_bg },
 
     DiagnosticSignError = { fg = colors.error, bg = transparent and 'NONE' or colors.bg },
     DiagnosticSignWarn = { fg = colors.warning, bg = transparent and 'NONE' or colors.bg },
@@ -360,16 +343,10 @@ return {
           'WinBarNC',
           'StatusLine',
           'StatusLineNC',
-          'NvimTreeNormal',
-          'NvimTreeNormalNC',
-          'NvimTreeEndOfBuffer',
-          'NvimTreeCursorLine',
-          'NvimTreeWinSeparator',
         },
         on_clear = function()
           local transparent = require 'transparent'
           transparent.clear_prefix 'lualine'
-          transparent.clear_prefix 'NvimTree'
           if _G.apply_ui_highlights then
             vim.schedule(_G.apply_ui_highlights)
           end

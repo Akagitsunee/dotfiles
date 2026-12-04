@@ -233,23 +233,6 @@ keymap('n', '<leader>cl', '<cmd>LintBuffer<cr>', desc_opts 'Lint current buffer'
 keymap('n', '<leader>cL', '<cmd>LintInfo<cr>', desc_opts 'Show linter info')
 
 -- =============================================================================
--- 🗂️ FILE MANAGEMENT
--- =============================================================================
--- File explorer (Oil.nvim)
-keymap('n', '<leader>e', ':Oil<CR>', desc_opts 'Open Oil file explorer')
-keymap('n', '<leader>E', function()
-  local api = safe_require 'nvim-tree.api'
-  if not api then
-    return
-  end
-  api.tree.toggle {
-    find_file = true,
-    focus = true,
-    update_root = true,
-  }
-end, desc_opts 'Toggle Explorer Map')
-
--- =============================================================================
 -- 🔭 Snacks Picker (Fuzzy Finding)
 -- =============================================================================
 
