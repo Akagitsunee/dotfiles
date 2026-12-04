@@ -1,46 +1,88 @@
--- plugins/core/treesitter.lua
--- Treesitter configuration for syntax highlighting and code understanding
--- Part of the 'core' category as it's essential for modern text editing
---
--- nvim-treesitter is pinned to the `main` branch (the 2024 rewrite, see
--- https://github.com/nvim-treesitter/nvim-treesitter). That branch's `setup()`
--- only accepts `install_dir` -- highlighting, indent, folds and textobjects
--- are no longer configured through it and must be wired up manually below.
--- The plugin also explicitly does not support lazy-loading.
+-- ============================================================================
+-- Treesitter (nvim-treesitter `main` branch)
+-- ============================================================================
+-- `main` only installs parsers and ships queries. Highlighting, indent and
+-- folds come from Neovim core once a parser is started on a buffer. The plugin
+-- does not support lazy-loading. Big files never reach this: snacks.bigfile
+-- gives them the `bigfile` filetype, which has no parser.
 
--- Languages we want available; parsers outside this list can be added on
--- demand with `:TSInstall <lang>`.
-local ensure_installed = {
-  'lua',
-  'javascript',
-  'typescript',
-  'tsx',
-  'vue',
-  'json',
-  'html',
-  'css',
-  'scss',
-  'markdown',
-  'markdown_inline',
-  'vim',
-  'vimdoc',
-  'query', -- Treesitter query language
-  'regex', -- Regex highlighting
-  'bash',
-  'dockerfile',
-  'gitignore',
-  'yaml',
-  'toml',
-  'go',
-  'gomod',
-  'gowork',
-  'gosum',
-  'svelte',
+-- Parsers installed on startup. Anything else: `:TSInstall <lang>`.
+local parsers = {
+  -- Web / JS
+  'angular', 'css', 'graphql', 'html', 'javascript', 'jsdoc', 'scss', 'svelte', 'tsx', 'typescript', 'vue',
+  -- Go
+  'go', 'gomod', 'gosum', 'gotmpl', 'gowork',
+  -- JVM
+  'groovy', 'java', 'kotlin', 'properties', 'xml',
+  -- Lua / Vim
+  'lua', 'luadoc', 'luap', 'query', 'vim', 'vimdoc',
+  -- Shell, config and data
+  'bash', 'diff', 'dockerfile', 'editorconfig', 'git_config', 'git_rebase', 'gitattributes', 'gitcommit',
+  'gitignore', 'ini', 'json', 'json5', 'make', 'ssh_config', 'toml', 'yaml', 'zsh',
+  -- Docs and injections
+  'markdown', 'markdown_inline', 'printf', 'regex',
 }
 
--- Treesitter-based indentation is experimental upstream; skip it for
--- languages where it's known to misbehave and fall back to filetype indent.
+-- Treesitter indent is experimental upstream; these keep filetype indent.
 local indent_disabled = { python = true, yaml = true, markdown = true }
+
+-- `main` compiles parsers with the tree-sitter CLI and a C compiler.
+local function build_tools_missing()
+  local missing = {}
+  for _, bin in ipairs { 'tree-sitter', 'cc', 'curl', 'tar' } do
+    if vim.fn.executable(bin) == 0 then
+      missing[#missing + 1] = bin
+    end
+  end
+  return missing
+end
+
+local function attach(buf, lang)
+  if not vim.treesitter.language.add(lang) then
+    return
+  end
+  vim.treesitter.start(buf, lang)
+  if not indent_disabled[vim.bo[buf].filetype] then
+    vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+  end
+end
+
+local function attach_loaded_buffers()
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    local ft = vim.bo[buf].filetype
+    if vim.api.nvim_buf_is_loaded(buf) and ft ~= '' and not vim.treesitter.highlighter.active[buf] then
+      attach(buf, vim.treesitter.language.get_lang(ft) or ft)
+    end
+  end
+end
+
+-- Install what is missing in the background, then start it on open buffers.
+-- Without build tools, say once per session what to install instead of failing
+-- on every file open.
+local function ensure_parsers()
+  local ts = require 'nvim-treesitter'
+  local installed = ts.get_installed()
+  local missing = vim.tbl_filter(function(lang)
+    return not vim.list_contains(installed, lang)
+  end, parsers)
+  if #missing == 0 then
+    return
+  end
+
+  local tools = build_tools_missing()
+  if #tools > 0 then
+    vim.notify(
+      ('Treesitter: %d parsers not installed, missing %s. Install them (brew install tree-sitter-cli) and restart.'):format(
+        #missing,
+        table.concat(tools, ', ')
+      ),
+      vim.log.levels.WARN
+    )
+    return
+  end
+
+  ts.install(missing, { summary = true }):await(vim.schedule_wrap(attach_loaded_buffers))
+end
 
 return {
   {
@@ -49,119 +91,32 @@ return {
     lazy = false,
     build = ':TSUpdate',
     dependencies = {
-      {
-        'nvim-treesitter/nvim-treesitter-textobjects',
-        branch = 'main',
-      },
+      { 'nvim-treesitter/nvim-treesitter-textobjects', branch = 'main' },
       {
         'nvim-treesitter/nvim-treesitter-context',
-        event = 'VeryLazy', -- Load after treesitter is ready
+        event = 'VeryLazy',
         opts = {
           max_lines = 3,
           trim_scope = 'outer',
           patterns = {
-            -- Match against more specific patterns
-            default = {
-              'class',
-              'function',
-              'method',
-              'for',
-              'while',
-              'if',
-              'switch',
-              'case',
-            },
+            default = { 'class', 'function', 'method', 'for', 'while', 'if', 'switch', 'case' },
           },
         },
       },
     },
     config = function()
-      local ts = require 'nvim-treesitter'
+      vim.schedule(ensure_parsers)
 
-      -- Only hit the installer when a parser is actually missing, and not on the
-      -- startup path.
-      local installed = ts.get_installed()
-      local missing = vim.tbl_filter(function(lang)
-        return not vim.tbl_contains(installed, lang)
-      end, ensure_installed)
-      if #missing > 0 then
-        vim.schedule(function()
-          ts.install(missing)
-        end)
-      end
-
-      -- Highlighting, folds and indent are provided by Neovim core once a
-      -- parser is attached; nvim-treesitter only ships the queries.
-      local function attach(bufnr, ft, lang)
-        -- Skip highlighting/indent for large files (performance)
-        local max_filesize = 1024 * 1024
-        local ok, stats = pcall(vim.uv.fs_stat, vim.api.nvim_buf_get_name(bufnr))
-        if (ok and stats and stats.size > max_filesize) or vim.b[bufnr].large_file then
-          return
-        end
-
-        if not pcall(vim.treesitter.start, bufnr, lang) then
-          return
-        end
-
-        vim.wo[0][0].foldexpr = 'v:lua.vim.treesitter.foldexpr()'
-
-        if not indent_disabled[ft] then
-          vim.bo[bufnr].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
-        end
-      end
-
-      local ts_group = vim.api.nvim_create_augroup('TreesitterAttach', { clear = true })
       vim.api.nvim_create_autocmd('FileType', {
-        group = ts_group,
+        group = vim.api.nvim_create_augroup('TreesitterAttach', { clear = true }),
         callback = function(args)
-          local lang = vim.treesitter.language.get_lang(args.match) or args.match
-
-          if vim.tbl_contains(ts.get_installed(), lang) then
-            attach(args.buf, args.match, lang)
-            return
-          end
-
-          if not vim.tbl_contains(ts.get_available(), lang) then
-            return
-          end
-
-          -- Not installed yet: either the bulk `ensure_installed` job
-          -- above is already fetching it, or this language was opened
-          -- on demand. Either way, poll rather than nesting another
-          -- `:wait()` inside that job (which can throw).
-          if not vim.tbl_contains(ensure_installed, lang) then
-            ts.install(lang)
-          end
-
-          local timer = vim.uv.new_timer()
-          local done = false
-          timer:start(
-            200,
-            200,
-            vim.schedule_wrap(function()
-              -- A repeating timer can queue more than one scheduled
-              -- callback before the first gets to stop it; guard
-              -- against double-closing the same handle.
-              if done or not vim.tbl_contains(ts.get_installed(), lang) then
-                return
-              end
-              done = true
-              timer:stop()
-              if not timer:is_closing() then
-                timer:close()
-              end
-              if vim.api.nvim_buf_is_valid(args.buf) then
-                attach(args.buf, args.match, lang)
-              end
-            end)
-          )
+          attach(args.buf, vim.treesitter.language.get_lang(args.match) or args.match)
         end,
       })
 
-      -- Text objects (af/if/ac/ic/aa/ia/ai/ii/al/il, ]f ]c ]a, swaps).
-      -- The `main` branch of nvim-treesitter-textobjects dropped the
-      -- keymaps table from setup(); keymaps must be bound manually.
+      -- ----------------------------------------------------------------------
+      -- Text objects, motions and swaps (`main` has no keymap table)
+      -- ----------------------------------------------------------------------
       require('nvim-treesitter-textobjects').setup {
         select = {
           lookahead = true,
@@ -171,62 +126,63 @@ return {
             ['@class.outer'] = '<c-v>',
           },
         },
-        move = {
-          set_jumps = true,
-        },
+        move = { set_jumps = true },
       }
 
       local select_textobject = require('nvim-treesitter-textobjects.select').select_textobject
       local move = require 'nvim-treesitter-textobjects.move'
       local swap = require 'nvim-treesitter-textobjects.swap'
 
-      local select_keymaps = {
-        ['af'] = '@function.outer',
-        ['if'] = '@function.inner',
-        ['ac'] = '@class.outer',
-        ['ic'] = '@class.inner',
-        ['aa'] = '@parameter.outer',
-        ['ia'] = '@parameter.inner',
-        ['ai'] = '@conditional.outer',
-        ['ii'] = '@conditional.inner',
-        ['al'] = '@loop.outer',
-        ['il'] = '@loop.inner',
+      local objects = {
+        f = { '@function', 'function' },
+        c = { '@class', 'class' },
+        a = { '@parameter', 'argument' },
+        i = { '@conditional', 'conditional' },
+        l = { '@loop', 'loop' },
       }
-      for key, query in pairs(select_keymaps) do
-        vim.keymap.set({ 'x', 'o' }, key, function()
-          select_textobject(query, 'textobjects')
-        end)
+      for key, obj in pairs(objects) do
+        vim.keymap.set({ 'x', 'o' }, 'a' .. key, function()
+          select_textobject(obj[1] .. '.outer', 'textobjects')
+        end, { desc = 'Around ' .. obj[2] })
+        vim.keymap.set({ 'x', 'o' }, 'i' .. key, function()
+          select_textobject(obj[1] .. '.inner', 'textobjects')
+        end, { desc = 'Inside ' .. obj[2] })
       end
 
-      local move_keymaps = {
-        -- Class motions use the classic section keys (]] [[ ][ []) because ]c / [c
-        -- belong to gitsigns' hunk navigation.
-        goto_next_start = { [']f'] = '@function.outer', [']]'] = '@class.outer', [']a'] = '@parameter.inner' },
-        goto_next_end = { [']F'] = '@function.outer', [']['] = '@class.outer', [']A'] = '@parameter.inner' },
-        goto_previous_start = { ['[f'] = '@function.outer', ['[['] = '@class.outer', ['[a'] = '@parameter.inner' },
-        goto_previous_end = { ['[F'] = '@function.outer', ['[]'] = '@class.outer', ['[A'] = '@parameter.inner' },
+      -- Class motions use the section keys (]] [[ ][ []): ]c / [c are gitsigns hunks.
+      local motions = {
+        { 'goto_next_start', ']f', '@function.outer', 'Next function start' },
+        { 'goto_next_start', ']]', '@class.outer', 'Next class start' },
+        { 'goto_next_start', ']a', '@parameter.inner', 'Next argument' },
+        { 'goto_next_end', ']F', '@function.outer', 'Next function end' },
+        { 'goto_next_end', '][', '@class.outer', 'Next class end' },
+        { 'goto_next_end', ']A', '@parameter.inner', 'Next argument end' },
+        { 'goto_previous_start', '[f', '@function.outer', 'Previous function start' },
+        { 'goto_previous_start', '[[', '@class.outer', 'Previous class start' },
+        { 'goto_previous_start', '[a', '@parameter.inner', 'Previous argument' },
+        { 'goto_previous_end', '[F', '@function.outer', 'Previous function end' },
+        { 'goto_previous_end', '[]', '@class.outer', 'Previous class end' },
+        { 'goto_previous_end', '[A', '@parameter.inner', 'Previous argument end' },
       }
-      for method, keymaps in pairs(move_keymaps) do
-        for key, query in pairs(keymaps) do
-          vim.keymap.set({ 'n', 'x', 'o' }, key, function()
-            move[method](query, 'textobjects')
-          end)
-        end
+      for _, m in ipairs(motions) do
+        vim.keymap.set({ 'n', 'x', 'o' }, m[2], function()
+          move[m[1]](m[3], 'textobjects')
+        end, { desc = m[4] })
       end
 
-      vim.keymap.set('n', '<leader>sa', function()
-        swap.swap_next '@parameter.inner'
-      end)
-      vim.keymap.set('n', '<leader>sf', function()
-        swap.swap_next '@function.outer'
-      end)
-      vim.keymap.set('n', '<leader>sA', function()
-        swap.swap_previous '@parameter.inner'
-      end)
-      vim.keymap.set('n', '<leader>sF', function()
-        swap.swap_previous '@function.outer'
-      end)
+      local swaps = {
+        { '<leader>sa', 'swap_next', '@parameter.inner', 'Swap argument with next' },
+        { '<leader>sA', 'swap_previous', '@parameter.inner', 'Swap argument with previous' },
+        { '<leader>sf', 'swap_next', '@function.outer', 'Swap function with next' },
+        { '<leader>sF', 'swap_previous', '@function.outer', 'Swap function with previous' },
+      }
+      for _, s in ipairs(swaps) do
+        vim.keymap.set('n', s[1], function()
+          swap[s[2]](s[3])
+        end, { desc = s[4] })
+      end
     end,
   },
 }
+
 -- vim: ts=2 sts=2 sw=2 et
