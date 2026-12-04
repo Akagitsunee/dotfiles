@@ -162,7 +162,6 @@ local function apply_ui_highlights()
     WhichKeyValue = { fg = colors.muted },
     WhichKeyIcon = { fg = colors.primary },
 
-
     SnacksPicker = { fg = colors.fg, bg = float_bg },
     SnacksPickerBox = { bg = panel_bg },
     SnacksPickerList = { fg = colors.fg, bg = panel_bg },

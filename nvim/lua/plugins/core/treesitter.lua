@@ -7,6 +7,7 @@
 -- gives them the `bigfile` filetype, which has no parser.
 
 -- Parsers installed on startup. Anything else: `:TSInstall <lang>`.
+-- stylua: ignore
 local parsers = {
   -- Web / JS
   'angular', 'css', 'graphql', 'html', 'javascript', 'jsdoc', 'scss', 'svelte', 'tsx', 'typescript', 'vue',
@@ -72,10 +73,7 @@ local function ensure_parsers()
   local tools = build_tools_missing()
   if #tools > 0 then
     vim.notify(
-      ('Treesitter: %d parsers not installed, missing %s. Install them (brew install tree-sitter-cli) and restart.'):format(
-        #missing,
-        table.concat(tools, ', ')
-      ),
+      ('Treesitter: %d parsers not installed, missing %s. Install them (brew install tree-sitter-cli) and restart.'):format(#missing, table.concat(tools, ', ')),
       vim.log.levels.WARN
     )
     return
