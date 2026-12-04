@@ -1,15 +1,11 @@
+-- ============================================================================
+-- Editing aids
+-- ============================================================================
+-- Colour swatches come from core LSP document colors (cssls, tailwindcss, ...),
+-- which 0.12 enables by default; indent guides come from snacks.indent.
 return {
-  -- Colorizer
-  {
-    'brenoprata10/nvim-highlight-colors',
-    event = 'BufReadPost',
-    opts = {
-      enable_tailwind = false,
-    },
-  },
   {
     'folke/zen-mode.nvim',
-    event = 'CmdlineEnter',
     cmd = 'ZenMode',
     opts = {
       window = {
