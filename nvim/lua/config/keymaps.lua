@@ -101,12 +101,13 @@ keymap('n', '<leader>P', 'o<Esc>O<Esc>p', desc_opts 'Paste on its own line, padd
 -- =============================================================================
 -- 🖥️ TERMINAL
 -- =============================================================================
--- JetBrains Alt-F12. Terminals send <C-/> as <C-_>. Inside the terminal a
--- double <Esc> goes to normal mode (snacks), a single one reaches the program.
+-- JetBrains Alt-F12. Some terminals send <C-/> as <C-_>, and inside tmux
+-- Alt-F12 arrives as <F60>. In the terminal a double <Esc> goes to normal
+-- mode (snacks); a single one reaches the program at once.
 local function toggle_terminal()
   Snacks.terminal(nil, { cwd = Snacks.git.get_root() or vim.uv.cwd() })
 end
-for _, lhs in ipairs { '<C-/>', '<C-_>', '<M-F12>' } do
+for _, lhs in ipairs { '<C-/>', '<C-_>', '<M-F12>', '<F60>' } do
   keymap('n', lhs, toggle_terminal, desc_opts 'Terminal')
   keymap('t', lhs, '<cmd>close<cr>', desc_opts 'Hide terminal')
 end
