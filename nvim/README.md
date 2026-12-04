@@ -1,109 +1,101 @@
 # Neovim Config
 
-Personal Neovim configuration extracted from my dotfiles and built on top of a `lazy.nvim` plugin layout.
+Personal Neovim 0.12 configuration, part of my dotfiles. It aims at a JetBrains-like
+workflow (project view, Search Everywhere, refactorings on the familiar keys) while
+staying fast and Vim-first. It started from `kickstart.nvim` but no longer follows it.
 
-This started from `kickstart.nvim`, but it is no longer documented or organized as a starter template. The config is now opinionated around my own workflow, UI defaults, language support, and plugin choices.
+**Keymaps:** see the cheat sheet in [`doc/keymaps.md`](doc/keymaps.md). In Neovim,
+press <kbd>Space</kbd> and wait: which-key lists every group.
 
-## What This Config Includes
+## What it uses
 
-- `lazy.nvim` for plugin management
-- Modular Lua config under `lua/config` and `lua/plugins`
-- Shared global design/config table in `lua/config/globals.lua`
-- Base46/NvChad theme integration with theme persistence and transparency toggle
-- `blink.cmp` completion with `LuaSnip`
-- Built-in LSP setup via `nvim-lspconfig`, `mason.nvim`, and `lspsaga.nvim`
-- Formatting with `conform.nvim`
-- Linting with `nvim-lint`
-- File management with `oil.nvim`
-- Fuzzy finding via `snacks.nvim`
-- Git integration with `gitsigns.nvim`
-- Custom error logging to `~/.config/nvim/.logs/nvim-errors.log`
+- `lazy.nvim` for plugins; Mason for language servers, formatters, linters and debug adapters
+- Core 0.12 LSP with buffer-local keys, Snacks pickers and Trouble for the problems list
+- `blink.cmp` completion, `conform.nvim` formatting (after save), `nvim-lint`
+- Snacks: explorer, pickers, terminal, lazygit, notifications, big-file mode, indent guides
+- `oil.nvim` to create, rename and move files by editing a directory as text
+- Git: `gitsigns.nvim` in the gutter, `diffview.nvim` for 3-way merges and history, lazygit
+- `grug-far.nvim` for project-wide find & replace
+- `nvim-dap` debugging, treesitter (`main` branch) highlighting, folds and text objects
+- base46 (NvChad) themes, lualine and dropbar breadcrumbs, native ui2 messages
+- `render-markdown.nvim`: Markdown rendered in the buffer, Obsidian style
 
 ## Structure
 
 ```text
 .
 ├── init.lua
-├── lua/config/        # bootstrap, options, keymaps, autocmds, globals
+├── doc/keymaps.md     # keymap cheat sheet
+├── lua/config/        # bootstrap, options, keymaps, autocmds, globals, theme sync
 ├── lua/plugins/core/  # lsp, completion, treesitter, debugging
-├── lua/plugins/editor/# editing, navigation, file management, git
-├── lua/plugins/tools/ # formatting, utilities
-├── lua/plugins/ui/    # colorscheme, statusline, notifications, interface
-├── lua/plugins/languages/
+├── lua/plugins/editor/# navigation (pickers, explorer, flash), files (oil), git, editing, tmux
+├── lua/plugins/tools/ # formatting and linting, utilities
+├── lua/plugins/ui/    # colorscheme, statusline, notifications, markdown, which-key
+├── lua/utils/toolchain/ # which runtimes exist, and which servers/tools that turns on
+├── after/lsp/         # per-server settings
 └── after/ftplugin/    # filetype-specific overrides
 ```
 
 ## Requirements
 
-At minimum:
+Always needed:
 
-- Neovim `stable`
-- `git`
-- `ripgrep`
-- `fd`
-- a Nerd Font
-- a clipboard provider for your OS
-- build tooling for native plugins: `make` and a C compiler (`blink.cmp`/`blink.pairs` download prebuilt binaries, so no `cargo`)
+- Neovim 0.12, `git`, `ripgrep` (`rg`), `fd`, a Nerd Font
+- `make` and a C compiler for native plugins (`blink.cmp`/`blink.pairs` download prebuilt binaries)
 
-Language tooling depends on what you edit, but this config is set up to make use of:
+Optional. Each one turns features on when it is installed and nothing breaks without it:
 
-- `node` / `npm` for TypeScript, JavaScript, HTML, CSS, JSON, Markdown, Svelte, Vue, and Prettier-based tooling
-- `go` for Go support (optional: `gopls`, `goimports`, `gofumpt`, `golangci-lint` and `delve` are only installed by Mason when `go` is on `$PATH`; everything else needs just Node)
-- Mason-managed tools like `lua_ls`, `vtsls`, `gopls`, `yamlls`, `eslint_d`, `prettierd`, `stylua`, `shfmt`, `shellcheck`, `golangci-lint`, and others
+| Install | What turns on |
+|---|---|
+| Node.js + npm (`pnpm` for package.json tooling) | TS/JS/React, Vue, Svelte, Angular, HTML, CSS, JSON, YAML, Bash, Tailwind, GraphQL servers; ESLint/oxlint/Biome; prettierd/oxfmt; JS debugging |
+| Go | `gopls`, `goimports`, `gofumpt`, `golangci-lint`, Delve debugging |
+| A JDK 21+ (installer component `java`, Temurin 21) | Java through `nvim-jdtls`, Kotlin through `kotlin-lsp`, Java debugging and tests |
+| `tree-sitter` CLI | building treesitter parsers |
+| `lazygit` | <kbd>Space</kbd> <kbd>g</kbd> <kbd>g</kbd> |
+
+Lua, Markdown, TOML, shell and Docker tooling needs no runtime: Mason downloads ready binaries.
+`:checkhealth utils.toolchain` shows what was found and what is turned off. After you install
+a runtime, restart Neovim: Mason installs the matching servers and tools on its own.
 
 ## Install
 
-This config currently lives inside a broader dotfiles repo. The normal setup is the top-level [bootstrap command](../README.md#install), which clones to `~/dev/dotfiles` and symlinks everything, including this directory, into place. To set up just this piece manually:
+The normal setup is the top-level [bootstrap command](../README.md#install), which clones to
+`~/dev/dotfiles` and symlinks everything, including this directory, into place. To set up just
+this piece by hand:
 
 ```sh
 git clone git@github.com:Akagitsunee/dotfiles.git ~/dev/dotfiles
 ln -s ~/dev/dotfiles/nvim ~/.config/nvim
-```
-
-If you manage dotfiles some other way, the only requirement is that this directory ends up at Neovim's config path.
-
-Then launch Neovim:
-
-```sh
 nvim
 ```
 
-On first start, `lazy.nvim` will bootstrap itself and install plugins. Mason will then install configured language servers and external tools.
+On first start, `lazy.nvim` installs itself and the plugins, then Mason installs the servers and
+tools for the runtimes it finds.
 
-## Useful Commands
+## Useful commands
 
-- `:Lazy` to inspect plugin state
-- `:Mason` to inspect LSP/tool installation
-- `:Format` to format the current buffer
-- `:FormatToggle` to toggle format-on-save
-- `:LintBuffer` to run linting for the current buffer
-- `:LintInfo` to show active linters for the current filetype
-- `:ToggleTransparency` to switch transparent background on or off
-- `:ThemeInfo` to inspect current theme settings
-- `:OpenErrorLog` to open the config error log
+- `:Lazy` plugins, `:Mason` servers and tools
+- `:checkhealth utils.toolchain` runtimes and what they turn on
+- `:Format`, `:FormatToggle`, `:ConformInfo` formatting
+- `:LintBuffer`, `:LintInfo` linting for the current file
+- `:ToggleTransparency`, `:ThemeInfo` theme
 
 ## Notes
 
-- Theme state is persisted through `lua/nvconfig.lua`; the compiled base46 cache (`.base46_cache/`) is only rebuilt when the theme or the transparency setting changes (stamp in `$XDG_STATE_HOME/nvim/base46.stamp`), not on every start
-- Floating windows (pickers, Lazy, which-key, completion menu) are always opaque: `ui.blend`/`ui.winblend` are `0` in `lua/config/globals.lua` because any value above 0 lets the text underneath bleed through blank cells. `:ToggleTransparency` / `<leader>ut` only makes the editor background, statusline and file tree transparent
-- Formatting uses `prettierd`, which takes no CLI flags; its fallback options (2 spaces, single quotes) live in `prettierrc.json` and are only used when a project has no prettier config of its own
-- The external theme sync (`lua/config/theme_sync.lua`) only runs inside Ghostty/tmux with a UI attached, writes files only when their content changed, and restores the originals on exit
-- Keymaps worth knowing: `gsa/gsd/gsr` surround (mini.surround), `]c`/`[c` next/previous git hunk, `]]`/`[[`/`][`/`[]` class motions (treesitter textobjects), `<leader>ll` Lazy, `<leader>W` write and quit, `<leader>Q` quit all, `Ctrl h/j/k/l` move between nvim splits and tmux panes (vim-tmux-navigator; the tmux half is in `tmux/tmux.conf`), `<C-y>` accept completion (`<C-Space>` is the tmux prefix and never reaches nvim)
-- Files over 1 MB are flagged with `vim.b.large_file`: no treesitter, no LSP attach, no format-on-save, syntax off (the flag is buffer-local, other buffers are unaffected)
-- Filetype-specific tweaks live under `after/ftplugin`
-- This config disables several builtin providers/plugins intentionally to reduce startup noise and overhead
-- `doc/kickstart.txt` is leftover reference material from the original starting point, not the source of truth for this config
+- The theme is kept in `lua/nvconfig.lua`. The compiled base46 cache (`.base46_cache/`) is rebuilt only when the theme, the transparency or the integration list changes (stamp in `$XDG_STATE_HOME/nvim/base46.stamp`), not on every start.
+- Floating windows (pickers, Lazy, which-key, completion) always stay opaque. `:ToggleTransparency` makes only the editor background, statusline and winbar transparent.
+- Formatting prefers the project's own Prettier, ESLint or Biome config and falls back to `oxfmt` and `oxlint`.
+- The theme sync (`lua/config/theme_sync.lua`) only runs inside Ghostty or tmux with a UI attached. It writes untracked generated files (Ghostty `nvim-sync.conf`, tmux-powerline colors) and deletes them when the last Neovim exits.
+- Big or minified files open in Snacks big-file mode: no treesitter, LSP or folds.
+- Pickers, the explorer and the terminal open at the git root of the current file; Neovim never changes its working directory on its own.
+- Ghostty sends <kbd>Cmd</kbd>+<kbd>Opt</kbd>+<kbd>L</kbd> as <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> (`ghostty/config`), so JetBrains' Reformat Code works inside tmux.
 
-## Using It Alongside Another Config
+## Using it alongside another config
 
-Use `NVIM_APPNAME` if you want to keep this config separate from your main setup:
+Use `NVIM_APPNAME` to keep this config separate from your main one:
 
 ```sh
 alias kitsune='NVIM_APPNAME="kitsune" nvim'
 ```
 
-Then place this config at:
-
-```sh
-~/.config/kitsune
-
+Then place this config at `~/.config/kitsune`.
