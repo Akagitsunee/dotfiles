@@ -215,6 +215,13 @@ local function apply_ui_highlights()
     DiagnosticSignHint = { fg = colors.secondary, bg = transparent and 'NONE' or colors.bg },
   }
 
+  -- snacks.notifier draws toasts on the editor background; give them the float
+  -- background so they match pickers, which-key and dropbar menus.
+  for _, level in ipairs { 'Trace', 'Debug', 'Info', 'Warn', 'Error' } do
+    highlights['SnacksNotifier' .. level] = { fg = colors.fg, bg = float_bg }
+  end
+  highlights.SnacksNotifierHistory = { fg = colors.fg, bg = float_bg }
+
   for group, value in pairs(highlights) do
     set_hl(group, value)
   end
