@@ -1,146 +1,97 @@
 -- ============================================================================
 -- ⚙️ NEOVIM CORE SETTINGS
 -- ============================================================================
+-- Only settings that differ from Neovim's defaults live here.
 
 local opt = vim.opt
-local api = vim.api
 local g = vim.g
-local cmd = vim.cmd
-local diagnostic = vim.diagnostic
-
-local function create_or_replace_user_command(name, fn, opts)
-  pcall(api.nvim_del_user_command, name)
-  api.nvim_create_user_command(name, fn, opts)
-end
 
 -- ============================================================================
 -- 🎨 APPEARANCE & UI
 -- ============================================================================
-opt.termguicolors = true -- Enable 24-bit RGB colors
-opt.background = 'dark' -- Dark background
-opt.signcolumn = 'yes:2' -- Always show sign column (was "yes")
+opt.termguicolors = true
+opt.background = 'dark'
+opt.winborder = 'rounded' -- one border style for every float, core and plugin
+opt.signcolumn = 'yes:2'
 opt.numberwidth = 3
---opt.colorcolumn = "80,120" -- Show ruler at 80 and 120 characters
-opt.cursorline = true -- Highlight current line
-opt.cursorlineopt = 'both' -- Match NVChad-style line focus
-opt.number = true -- Show line numbers
-opt.relativenumber = true -- Show relative line numbers
-opt.wrap = false -- Don't wrap lines
-opt.linebreak = true -- Break lines at word boundaries (explicit)
-opt.showbreak = '↪ ' -- Character for wrapped lines
-opt.scrolloff = _G.config.layout.scroll_context -- Keep lines visible when scrolling
-opt.sidescrolloff = 8 -- Keep columns visible when side-scrolling
-opt.cmdheight = 1 -- Command line height
-opt.showmode = false -- Don't show mode (statusline shows it)
-opt.showtabline = 0 -- Never show tabline
-opt.laststatus = 3 -- Global statusline
-opt.list = false -- Keep buffer rendering clean like NVChad
-opt.listchars = { -- Invisible characters representation
-  tab = '→ ',
-  trail = '·',
-  nbsp = '␣',
-  extends = '▶',
-  precedes = '◀',
-}
-opt.fillchars = vim.tbl_extend('force', opt.fillchars:get(), { -- Fill chars for UI
+opt.number = true
+opt.relativenumber = true
+opt.cursorline = true
+opt.cursorlineopt = 'both'
+opt.wrap = false
+opt.linebreak = true -- when wrap is toggled on, break at word boundaries
+opt.showbreak = '↪ '
+opt.scrolloff = _G.config.layout.scroll_context
+opt.sidescrolloff = 8
+opt.cmdheight = 1 -- ui2 draws the cmdline in this row
+opt.showmode = false -- the statusline shows the mode
+opt.showtabline = 0
+opt.laststatus = 3 -- one global statusline
+opt.listchars = { tab = '→ ', trail = '·', nbsp = '␣', extends = '▶', precedes = '◀' }
+opt.fillchars:append {
   stl = '━',
   stlnc = '━',
-  eob = ' ', -- End of buffer
+  eob = ' ',
   fold = ' ',
-  foldopen = ' ',
+  foldopen = '',
   foldsep = ' ',
-  foldclose = ' ',
-})
+  foldclose = '',
+}
+opt.pumheight = 15
+opt.pumblend = _G.config.ui.blend
+opt.winblend = _G.config.ui.winblend
+opt.conceallevel = 0
+opt.shortmess:append 'cIWF' -- no completion, intro, "written" or file-info messages
 
 -- ============================================================================
--- 🔍 SEARCH & NAVIGATION
+-- 🔍 SEARCH
 -- ============================================================================
-opt.hlsearch = true -- Highlight search results
-opt.incsearch = true -- Show search matches as you type
-opt.ignorecase = true -- Ignore case in search
-opt.smartcase = true -- Case-sensitive if uppercase present
-opt.grepprg = 'rg --vimgrep' -- Use ripgrep for :grep
-opt.grepformat = '%f:%l:%c:%m' -- Grep output format
+opt.ignorecase = true
+opt.smartcase = true -- case-sensitive once the pattern has an uppercase letter
+opt.grepprg = 'rg --vimgrep' -- respects .gitignore, unlike the -uu default
+opt.grepformat = '%f:%l:%c:%m'
 
 -- ============================================================================
 -- ✏️ EDITING & INDENTATION
 -- ============================================================================
-opt.expandtab = true -- Use spaces instead of tabs
-opt.tabstop = _G.config.layout.indent_size -- Tab width
-opt.shiftwidth = _G.config.layout.indent_size -- Indent width
-opt.softtabstop = _G.config.layout.indent_size -- Soft tab width
-opt.smartindent = true -- Smart auto-indenting
-opt.autoindent = true -- Copy indent from current line
-opt.breakindent = true -- Preserve indentation in wrapped text
-opt.shiftround = true -- Round to nearest shiftwidth
+opt.expandtab = true
+opt.tabstop = _G.config.layout.indent_size
+opt.shiftwidth = _G.config.layout.indent_size
+opt.softtabstop = _G.config.layout.indent_size
+opt.smartindent = true
+opt.breakindent = true
+opt.shiftround = true
+opt.completeopt = { 'menu', 'menuone', 'noselect' }
+opt.clipboard = 'unnamedplus'
+opt.mouse = 'a'
+opt.mousemodel = 'popup'
 
 -- ============================================================================
--- 💾 FILES & BACKUP
+-- 💾 FILES
 -- ============================================================================
-opt.backup = false -- Don't create backup files
-opt.writebackup = false -- Don't create backup before overwriting
-opt.swapfile = false -- Don't create swap files
-opt.undofile = true -- Enable persistent undo
-opt.undodir = vim.fn.stdpath 'cache' .. '/undo' -- Undo directory
-opt.autowrite = true -- Let Neovim write automatically on normal file-changing commands
-opt.autowriteall = true -- Extend autosave to quit and more commands in one consistent path
-opt.autoread = true -- Auto-reload files changed outside vim
-opt.confirm = true -- Confirm before closing unsaved files
+-- Files are only written on an explicit :w; confirm asks before dropping changes.
+opt.backup = false
+opt.writebackup = false
+opt.swapfile = false
+opt.undofile = true
+opt.undodir = vim.fn.stdpath 'cache' .. '/undo'
+opt.confirm = true
 
 -- ============================================================================
--- 🔄 SESSION & STATE
+-- 🪟 WINDOWS
 -- ============================================================================
--- Tells Neovim what to save and restore using session management.
-opt.sessionoptions = {
-  'buffers',
-  'curdir',
-  'folds',
-  'help',
-  'tabpages',
-  'winsize',
-  'winpos',
-  'terminal',
-}
+opt.splitbelow = true
+opt.splitright = true
+opt.splitkeep = 'screen'
+opt.equalalways = false
 
 -- ============================================================================
--- 🔧 BEHAVIOR & PERFORMANCE
+-- ⏱️ TIMING
 -- ============================================================================
-opt.updatetime = _G.config.behavior.update_time -- Faster completion and diagnostics
-opt.timeoutlen = _G.config.behavior.timeout_len -- Time to wait for mapped sequence
-opt.ttimeoutlen = 10 -- Time to wait for key code sequence (was 0)
-opt.completeopt = { 'menu', 'menuone', 'noselect' } -- Completion options
-opt.pumheight = 15 -- Popup menu height (was 10)
-opt.pumblend = _G.config.ui.blend -- Popup transparency
-opt.winblend = _G.config.ui.winblend -- Window transparency
-opt.conceallevel = 0 -- Don't hide markup in markdown files
-opt.fileencoding = 'utf-8' -- File encoding
-opt.mouse = 'a' -- Enable mouse support
-opt.mousemodel = 'popup' -- Right-click menu
-opt.clipboard = 'unnamedplus' -- Use system clipboard
-opt.splitbelow = true -- Horizontal splits below
-opt.splitright = true -- Vertical splits to right
-opt.splitkeep = 'screen' -- Keep text on screen when splitting
-opt.equalalways = false -- Don’t auto-resize splits
-opt.ttyfast = true -- Fast terminal connection
-
--- ============================================================================
--- 🧠 MEMORY & PERFORMANCE (ADHD-Friendly)
--- ============================================================================
-opt.history = 1000 -- Command history size
-opt.hidden = true -- Allow hidden buffers
-opt.lazyredraw = false -- Don't redraw during macros (for smooth UI)
-opt.synmaxcol = 300 -- Max column for syntax highlighting
-opt.regexpengine = 0 -- Auto-select regexp engine
-
--- ============================================================================
--- 🔔 NOTIFICATIONS & MESSAGES
--- ============================================================================
-opt.errorbells = false -- Disable sound alerts
-opt.visualbell = true -- Use screen flash
-opt.shortmess:append 'c' -- Don't pass messages to ins-completion-menu
-opt.shortmess:append 'I' -- Don't show intro message
-opt.shortmess:append 'W' -- Don't show "written" when writing
-opt.shortmess:append 'F' -- Don't show file info when editing
+opt.updatetime = _G.config.behavior.update_time -- CursorHold delay
+opt.timeoutlen = _G.config.behavior.timeout_len -- mapped sequences / which-key
+opt.ttimeoutlen = 10 -- key codes (Esc) resolve almost at once
+opt.synmaxcol = 300 -- legacy syntax stops at this column on long lines
 
 -- ============================================================================
 -- 🎯 FOLDING
@@ -150,79 +101,30 @@ opt.shortmess:append 'F' -- Don't show file info when editing
 opt.foldmethod = 'expr'
 opt.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
 opt.foldtext = "v:lua.require'utils.fold'.text()"
-opt.foldcolumn = '0'
+opt.foldcolumn = '0' -- snacks.statuscolumn draws the fold markers
 opt.foldlevel = 99 -- start with everything open; zM / zR close / open all
 opt.foldlevelstart = 99
 
 -- ============================================================================
--- 🌍 GLOBAL VARIABLES
+-- 🔌 PROVIDERS
 -- ============================================================================
-g.mapleader = ' ' -- Set leader key to space
-g.maplocalleader = ' ' -- Set local leader to space
-
--- Disable some built-in plugins we don't need
-g.loaded_gzip = 1
-g.loaded_tar = 1
-g.loaded_tarPlugin = 1
-g.loaded_zip = 1
-g.loaded_zipPlugin = 1
-g.loaded_getscript = 1
-g.loaded_getscriptPlugin = 1
-g.loaded_vimball = 1
-g.loaded_vimballPlugin = 1
-g.loaded_matchit = 1
-g.loaded_matchparen = 1
-g.loaded_2html_plugin = 1
-g.loaded_logiPat = 1
-g.loaded_rrhelper = 1
-g.loaded_netrw = 1
-g.loaded_netrwPlugin = 1
-g.loaded_netrwSettings = 1
-g.loaded_netrwFileHandlers = 1
-
--- Disable legacy providers to speed up startup and silence healthcheck warnings
+-- No remote plugins use them; skipping them speeds up startup and checkhealth.
 g.loaded_node_provider = 0
 g.loaded_perl_provider = 0
 g.loaded_python3_provider = 0
 g.loaded_ruby_provider = 0
 
 -- ============================================================================
--- 🚨 DIAGNOSTIC CONFIGURATION
----- ============================================================================
---diagnostic.config {
---  virtual_text = _G.config.lsp.virtual_text or false,
---  signs = _G.config.lsp.signs,
---  update_in_insert = _G.config.lsp.update_in_insert or false,
---  underline = false,
---  severity_sort = _G.config.lsp.severity_sort or false,
---  float = _G.config.lsp.float,
---}
-
+-- 🎨 THEME COMMANDS
 -- ============================================================================
--- 🎨 THEME INTEGRATION & COMMANDS
--- ============================================================================
-vim.o.background = 'dark'
---cmd.colorscheme(_G.config.theme.name) -- Set colorscheme before plugins
-
-create_or_replace_user_command('ToggleTransparency', function()
+vim.api.nvim_create_user_command('ToggleTransparency', function()
   _G.config.theme.transparent_background = not _G.config.theme.transparent_background
-  if _G.refresh_theme_ui then
-    _G.refresh_theme_ui()
-  end
+  _G.refresh_theme_ui()
 end, { desc = 'Toggle transparent background' })
 
-create_or_replace_user_command('ThemeInfo', function()
+vim.api.nvim_create_user_command('ThemeInfo', function()
   print('Current theme: ' .. _G.config.theme.name)
   print('Transparent: ' .. tostring(_G.config.theme.transparent_background))
-  print('Italic comments: ' .. tostring(_G.config.theme.italic_comments))
-  print('Bold functions: ' .. tostring(_G.config.theme.bold_functions))
 end, { desc = 'Show current theme information' })
-
--- ============================================================================
--- 📂 FILE EXPLORER SETTINGS
--- ============================================================================
-g.netrw_browse_split = 0 -- Open files in same window
-g.netrw_banner = 0 -- Hide banner
-g.netrw_winsize = 25 -- Set window size
 
 -- vim: ts=2 sts=2 sw=2 et
