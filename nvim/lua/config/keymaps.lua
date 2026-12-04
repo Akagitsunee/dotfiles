@@ -79,7 +79,8 @@ keymap('n', '<leader>tp', 'ggVGp', desc_opts 'Paste over whole file')
 -- =============================================================================
 -- 🔍 SEARCH
 -- =============================================================================
-keymap('n', '<leader>sc', ':nohlsearch<CR>', desc_opts 'Clear search highlights')
+-- Esc clears the search highlight (replaces a searchcount() on every cursor move).
+keymap('n', '<Esc>', '<cmd>nohlsearch<cr><Esc>', desc_opts 'Clear search highlight')
 keymap('n', 'n', 'nzzzv', desc_opts 'Next search result centered')
 keymap('n', 'N', 'Nzzzv', desc_opts 'Previous search result centered')
 
