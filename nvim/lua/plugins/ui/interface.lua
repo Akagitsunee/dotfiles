@@ -59,16 +59,20 @@ return {
       },
     },
   },
-  -- Snacks for managing UI state
+  -- ==========================================================================
+  -- snacks.nvim UI modules
+  -- ==========================================================================
+  -- Modules not listed stay off. The picker and explorer are configured in
+  -- plugins/editor/navigation.lua, notifications in notifications.lua.
   {
     'folke/snacks.nvim',
     priority = 1000,
     lazy = false,
     opts = {
-      bigfile = { enabled = false },
+      -- Big or minified files open as `bigfile`: no treesitter, LSP or folds.
+      bigfile = { enabled = true },
       dashboard = {
         preset = {
-          enabled = true,
           header = [[
 ███╗   ██╗██╗   ██╗██╗███╗   ███╗
 ████╗  ██║██║   ██║██║████╗ ████║
@@ -79,25 +83,34 @@ return {
 ]],
         },
       },
-      image = { enabled = false },
-      explorer = { enabled = false },
       indent = {
         enabled = true,
         indent = { char = '│' },
         scope = { enabled = false },
         animate = { enabled = false },
       },
-      input = { enabled = false },
-      notifier = { enabled = false },
-      quickfile = { enabled = false },
-      scope = { enabled = false },
-      scroll = { enabled = false },
-      statuscolumn = { enabled = false },
-      words = { enabled = false },
-      lazygit = { enabled = false },
+      -- vim.ui.input (LSP rename, ...) as a small float at the cursor.
+      input = { enabled = true },
+      lazygit = { enabled = true },
+      -- Signs and marks on the left, fold and git markers on the right.
+      statuscolumn = { enabled = true },
+      -- Highlight other uses of the symbol under the cursor (LSP), like JetBrains.
+      words = { enabled = true },
+    },
+    keys = {
+      {
+        '<leader>gg',
+        function()
+          if vim.fn.executable 'lazygit' == 0 then
+            vim.notify('lazygit is not installed (brew install lazygit)', vim.log.levels.WARN)
+            return
+          end
+          Snacks.lazygit()
+        end,
+        desc = 'Lazygit',
+      },
     },
   },
-  -- { 'nvim-tree/nvim-web-devicons', opts = {} },
 }
 
 -- vim: ts=2 sts=2 sw=2 et
