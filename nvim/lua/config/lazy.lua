@@ -18,6 +18,10 @@ if not vim.uv.fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
+-- nvim-treesitter installs parsers into stdpath('data')/site, which is on 'runtimepath'
+-- only if it existed at startup. Create it, or a fresh machine sees no parsers until a restart.
+vim.fn.mkdir(vim.fn.stdpath 'data' .. '/site', 'p')
+
 require('lazy').setup {
   spec = {
     { import = 'plugins.core' },
