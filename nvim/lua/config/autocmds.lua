@@ -240,22 +240,6 @@ autocmd('BufEnter', {
 })
 
 -- ============================================================================
--- ✨ FORMATTING - Code quality and consistency
--- ============================================================================
-
--- Remove trailing whitespace for code files
-autocmd('BufWritePre', {
-  group = groups.formatting,
-  pattern = { '*.lua', '*.js', '*.ts', '*.jsx', '*.tsx', '*.py', '*.java', '*.go', '*.rs' },
-  desc = 'Remove trailing whitespace on save for code files',
-  callback = function()
-    local cursor_pos = vim.api.nvim_win_get_cursor(0)
-    vim.cmd [[keeppatterns %s/\s\+$//e]] -- Remove trailing whitespace (keeppatterns: don't touch the search register)
-    pcall(vim.api.nvim_win_set_cursor, 0, cursor_pos) -- Restore cursor
-  end,
-})
-
--- ============================================================================
 -- 🎯 FOCUS MANAGEMENT - ADHD-specific visual focus aids
 -- ============================================================================
 
@@ -451,27 +435,6 @@ autocmd('User', {
   desc = 'Maintain fold state after LSP code actions',
   callback = function()
     restore_view()
-  end,
-})
-
--- ============================================================================
--- 📝 HELPFUL NOTIFICATIONS AND FEEDBACK
--- ============================================================================
-
--- Notify about successful auto-saves (optional - can be disabled if too noisy)
-autocmd('BufWritePost', {
-  group = groups.file_management,
-  desc = 'Show brief notification for auto-saves',
-  callback = function()
-    if _G.config and _G.config.behavior and _G.config.behavior.auto_save then
-      local filename = vim.fn.expand '%:t'
-      if filename ~= '' then
-        vim.notify('💾 ' .. filename, vim.log.levels.INFO, {
-          title = 'Auto-saved',
-          timeout = 1000, -- Brief notification
-        })
-      end
-    end
   end,
 })
 

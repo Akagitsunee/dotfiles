@@ -178,7 +178,6 @@ _G.config = {
   -- ⚙️ BEHAVIOR SETTINGS
   behavior = {
     format_on_save = true, -- Auto-format files
-    auto_save = true, -- Auto-save on focus lost
     scroll_context = 8, -- Lines to keep visible when scrolling
     completion_delay = 100, -- Completion trigger delay (ms)
     diagnostic_delay = 500, -- Diagnostic update delay (ms)
