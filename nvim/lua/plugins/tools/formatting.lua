@@ -123,6 +123,10 @@ local lsp_fix_all = {
 -- It sets printWidth explicitly because the two tools default to 80 and 100.
 local DEFAULT_STYLE = vim.fn.stdpath 'config' .. '/prettierrc.json'
 
+-- oxfmt's own config files. conform also counts vite.config.*, which only Vite+
+-- uses for formatting; in a plain Vite project that dropped DEFAULT_STYLE.
+local OXFMT_CONFIGS = { '.oxfmtrc.json', '.oxfmtrc.jsonc', 'oxfmt.config.ts', 'oxfmt.config.mts' }
+
 -- Prettier config (.prettierrc*, prettier.config.*, package.json "prettier") -> prettierd,
 -- biome.json(c) -> biome, otherwise nil. conform's own root detection decides.
 local function project_formatter(bufnr)
@@ -255,6 +259,9 @@ return {
           biome = { condition = has 'node' },
           oxfmt = {
             condition = has 'node',
+            cwd = function(_, ctx)
+              return vim.fs.root(ctx.dirname, OXFMT_CONFIGS)
+            end,
             prepend_args = function(self, ctx)
               return self:cwd(ctx) and {} or { '--config', DEFAULT_STYLE }
             end,
