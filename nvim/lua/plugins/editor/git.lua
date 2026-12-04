@@ -1,67 +1,153 @@
+-- ============================================================================
+-- Git: gitsigns in the gutter, diffview for merges/history, lazygit
+-- ============================================================================
 return {
-  -- Git signs and blame integration
+  -- --------------------------------------------------------------------------
+  -- gitsigns: hunk signs, staging and blame (keys only in git-tracked buffers)
+  -- --------------------------------------------------------------------------
   {
     'lewis6991/gitsigns.nvim',
     event = { 'BufNewFile', 'BufReadPre' },
-    config = function()
-      require('gitsigns').setup {
-        signs = {
-          add = { text = _G.config.icons.git.added },
-          change = { text = _G.config.icons.git.modified },
-          delete = { text = '󰍵' },
-          topdelete = { text = '‾' },
-          changedelete = { text = '󱕖' },
-          untracked = { text = _G.config.icons.git.untracked },
-        },
+    opts = {
+      signs = {
+        add = { text = _G.config.icons.git.added },
+        change = { text = _G.config.icons.git.modified },
+        delete = { text = '󰍵' },
+        topdelete = { text = '‾' },
+        changedelete = { text = '󱕖' },
+        untracked = { text = _G.config.icons.git.untracked },
+      },
+      signs_staged = {
+        add = { text = _G.config.icons.git.staged },
+        change = { text = _G.config.icons.git.staged },
+        delete = { text = '󰍵' },
+        topdelete = { text = '‾' },
+        changedelete = { text = '󱕖' },
+      },
+      attach_to_untracked = true,
+      current_line_blame_opts = { delay = 300 },
+      current_line_blame_formatter = '<author>, <author_time:%Y-%m-%d> - <summary>',
+      update_debounce = 100,
+      max_file_length = 40000,
+      preview_config = { border = _G.config.ui.border },
+      on_attach = function(buf)
+        local gs = require 'gitsigns'
+        local function map(mode, lhs, rhs, desc)
+          vim.keymap.set(mode, lhs, rhs, { buffer = buf, silent = true, desc = desc })
+        end
+        local function selection()
+          return { vim.fn.line '.', vim.fn.line 'v' }
+        end
 
-        signs_staged = {
-          add = { text = _G.config.icons.git.staged },
-          change = { text = _G.config.icons.git.staged },
-          delete = { text = '󰍵' },
-          topdelete = { text = '‾' },
-          changedelete = { text = '󱕖' },
-        },
+        -- ]c / [c keep their diff-mode meaning inside :diffthis and diffview.
+        map('n', ']c', function()
+          if vim.wo.diff then
+            vim.cmd.normal { ']c', bang = true }
+          else
+            gs.nav_hunk 'next'
+          end
+        end, 'Next git hunk')
+        map('n', '[c', function()
+          if vim.wo.diff then
+            vim.cmd.normal { '[c', bang = true }
+          else
+            gs.nav_hunk 'prev'
+          end
+        end, 'Previous git hunk')
 
-        -- ADHD-friendly: Reduce visual noise
-        signcolumn = true,
-        numhl = false, -- Don't highlight line numbers
-        linehl = false, -- Don't highlight entire lines
-        word_diff = false, -- Keep it simple
+        -- stage_hunk on a staged hunk unstages it.
+        map('n', '<leader>gs', gs.stage_hunk, 'Stage / unstage hunk')
+        map('n', '<leader>gr', gs.reset_hunk, 'Reset hunk')
+        map('x', '<leader>gs', function()
+          gs.stage_hunk(selection())
+        end, 'Stage / unstage lines')
+        map('x', '<leader>gr', function()
+          gs.reset_hunk(selection())
+        end, 'Reset lines')
+        map('n', '<leader>gS', gs.stage_buffer, 'Stage file')
+        map('n', '<leader>gR', gs.reset_buffer, 'Reset file')
+        map('n', '<leader>gp', gs.preview_hunk_inline, 'Preview hunk')
+        map('n', '<leader>gb', function()
+          gs.blame_line { full = true }
+        end, 'Blame line')
+        map('n', '<leader>gB', gs.toggle_current_line_blame, 'Toggle inline blame')
+        map('n', '<leader>gw', gs.toggle_word_diff, 'Toggle word diff')
+        map({ 'o', 'x' }, 'ih', gs.select_hunk, 'Git hunk')
+      end,
+    },
+  },
 
-        -- Performance optimization
-        watch_gitdir = {
-          follow_files = true,
-        },
-        attach_to_untracked = true,
-        current_line_blame = false, -- Toggle with keymap instead
-        current_line_blame_opts = {
-          virt_text = true,
-          virt_text_pos = 'eol', -- end of line
-          delay = 300, -- Faster for ADHD
-          ignore_whitespace = false,
-        },
-        current_line_blame_formatter = '<author>, <author_time:%Y-%m-%d> - <summary>',
-
-        sign_priority = 6,
-        update_debounce = 100, -- Faster updates
-        status_formatter = nil, -- Use default
-        max_file_length = 40000, -- Performance: Don't attach to huge files
-
-        preview_config = {
-          -- Options passed to nvim_open_win
-          border = _G.config.ui.border,
-          style = 'minimal',
-          relative = 'cursor',
-          row = 0,
-          col = 1,
-        },
-
-        -- Store gitsigns reference globally for keymaps
-        on_attach = function(bufnr)
-          _G.gitsigns = package.loaded.gitsigns
+  -- --------------------------------------------------------------------------
+  -- diffview: JetBrains-style changes view, 3-way merge and file history
+  -- --------------------------------------------------------------------------
+  {
+    'sindrets/diffview.nvim',
+    cmd = { 'DiffviewOpen', 'DiffviewClose', 'DiffviewFileHistory' },
+    keys = {
+      {
+        '<leader>gd',
+        function()
+          -- Toggle: a second press closes the view again.
+          vim.cmd(require('diffview.lib').get_current_view() and 'DiffviewClose' or 'DiffviewOpen')
         end,
-      }
-    end,
+        desc = 'Changes / merge conflicts (diffview)',
+      },
+      { '<leader>gh', '<cmd>DiffviewFileHistory %<cr>', desc = 'File history' },
+      { '<leader>gh', ":'<,'>DiffviewFileHistory<cr>", mode = 'x', desc = 'Selection history' },
+      { '<leader>gH', '<cmd>DiffviewFileHistory<cr>', desc = 'Branch history' },
+    },
+    opts = {
+      enhanced_diff_hl = true,
+      -- Conflicts: ours and theirs side by side above the result; g<C-x> cycles layouts.
+      view = { merge_tool = { layout = 'diff3_mixed' } },
+      keymaps = {
+        view = { { 'n', 'q', '<cmd>DiffviewClose<cr>', { desc = 'Close diffview' } } },
+        file_panel = { { 'n', 'q', '<cmd>DiffviewClose<cr>', { desc = 'Close diffview' } } },
+        file_history_panel = { { 'n', 'q', '<cmd>DiffviewClose<cr>', { desc = 'Close diffview' } } },
+      },
+    },
+  },
+
+  -- --------------------------------------------------------------------------
+  -- Snacks: lazygit, git pickers, open in browser
+  -- --------------------------------------------------------------------------
+  {
+    'folke/snacks.nvim',
+    keys = {
+      {
+        '<leader>gg',
+        function()
+          if vim.fn.executable 'lazygit' == 0 then
+            vim.notify('lazygit is not installed (brew install lazygit)', vim.log.levels.WARN)
+            return
+          end
+          Snacks.lazygit()
+        end,
+        desc = 'Lazygit',
+      },
+      {
+        '<leader>gc',
+        function()
+          Snacks.picker.git_status()
+        end,
+        desc = 'Changed files',
+      },
+      {
+        '<leader>gl',
+        function()
+          Snacks.picker.git_log()
+        end,
+        desc = 'Log',
+      },
+      {
+        '<leader>go',
+        function()
+          Snacks.gitbrowse()
+        end,
+        mode = { 'n', 'x' },
+        desc = 'Open in browser',
+      },
+    },
   },
 }
 

@@ -97,19 +97,6 @@ return {
       -- Highlight other uses of the symbol under the cursor (LSP), like JetBrains.
       words = { enabled = true },
     },
-    keys = {
-      {
-        '<leader>gg',
-        function()
-          if vim.fn.executable 'lazygit' == 0 then
-            vim.notify('lazygit is not installed (brew install lazygit)', vim.log.levels.WARN)
-            return
-          end
-          Snacks.lazygit()
-        end,
-        desc = 'Lazygit',
-      },
-    },
   },
 }
 
