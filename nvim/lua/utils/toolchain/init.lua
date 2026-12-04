@@ -96,8 +96,9 @@ M.runtimes = {
     hint = 'Install a JDK 21+ (dotfiles installer component `java`, Temurin 21).',
     detect = has_jdk,
     filetypes = { 'java', 'kotlin' },
-    servers = {},
-    tools = {},
+    -- jdtls is started by nvim-jdtls from after/ftplugin/java.lua, not vim.lsp.enable.
+    servers = { kotlin_lsp = 'intellij-server' },
+    tools = { 'jdtls', 'java-debug-adapter', 'java-test', 'google-java-format', 'ktlint' },
   },
   {
     name = 'tree-sitter',
