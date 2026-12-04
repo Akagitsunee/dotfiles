@@ -72,6 +72,7 @@ return {
       toolchain.enable_servers()
     end,
   },
+  -- Only its lspconfig -> Mason package name table, for mason-tool-installer.
   {
     'mason-org/mason-lspconfig.nvim',
     lazy = true,
@@ -81,20 +82,15 @@ return {
     build = ':MasonUpdate',
     cmd = { 'Mason', 'MasonInstall', 'MasonUpdate', 'MasonUninstall', 'MasonLog' },
     config = function()
-      local toolchain = require 'utils.toolchain'
       require('mason').setup { ui = { border = _G.config.ui.border } }
-      -- Servers are enabled by utils.toolchain only, never just because Mason has them.
-      require('mason-lspconfig').setup {
-        ensure_installed = toolchain.servers(),
-        automatic_enable = false,
-      }
       -- On a fresh machine servers appear while nvim runs: start them right away.
-      require('mason-registry'):on('package:install:success', vim.schedule_wrap(toolchain.enable_servers))
+      -- Servers are enabled by utils.toolchain only, never just because Mason has them.
+      require('mason-registry'):on('package:install:success', vim.schedule_wrap(require('utils.toolchain').enable_servers))
     end,
   },
   {
     'WhoIsSethDaniel/mason-tool-installer.nvim',
-    dependencies = { 'mason-org/mason.nvim' },
+    dependencies = { 'mason-org/mason.nvim', 'mason-org/mason-lspconfig.nvim' },
     cmd = { 'MasonToolsInstall', 'MasonToolsUpdate' },
     -- Loading mason + mason-lspconfig + the tool installer costs ~100 ms of main-thread
     -- time. Do it shortly after startup finished instead of competing with it; the
@@ -112,7 +108,9 @@ return {
     end,
     config = function()
       require('mason-tool-installer').setup {
-        ensure_installed = require('utils.toolchain').tools(),
+        -- Servers too: mason-lspconfig skips its own ensure_installed when headless,
+        -- and install.sh bootstraps through MasonToolsInstallSync.
+        ensure_installed = vim.list_extend(require('utils.toolchain').servers(), require('utils.toolchain').tools()),
         run_on_start = true,
         start_delay = 3000,
         debounce_hours = 8,
