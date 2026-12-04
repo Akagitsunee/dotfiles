@@ -1,27 +1,55 @@
--- lua/plugins/core/lsp.lua
+-- Language servers, Mason and the problems panel.
+--
+-- Server settings live in after/lsp/<name>.lua (merged over nvim-lspconfig's
+-- lsp/<name>.lua by vim.lsp.config). Which servers run, and what Mason
+-- installs, is decided by utils/toolchain.
 
--- Servers/tools that need a language SDK on $PATH to be useful at all
--- (e.g. gopls needs `go` to install and to do anything meaningful).
--- Everything else (JS/TS, shell, yaml, lua, the npm-based web stack, ...)
--- only needs Node (guaranteed by install.sh via nvm) or nothing, so it's
--- always installed. This lets nvim work on a fresh machine without the
--- SDK, instead of Mason repeatedly failing to install servers it can't use.
-local SDK_GATED_TOOLS = {
-  {
-    executable = 'go',
-    servers = { 'gopls' },
-    tools = { 'goimports', 'gofumpt', 'golangci-lint', 'delve' },
+-- Mirrors blink.cmp 1.x get_lsp_capabilities() so the first buffer does not
+-- load blink (~30-50 ms) just to build this table. blink re-applies the same
+-- table through vim.lsp.config('*') when it loads on InsertEnter.
+local capabilities = {
+  textDocument = {
+    completion = {
+      completionItem = {
+        snippetSupport = true,
+        commitCharactersSupport = false,
+        documentationFormat = { 'markdown', 'plaintext' },
+        deprecatedSupport = true,
+        preselectSupport = false,
+        tagSupport = { valueSet = { 1 } },
+        insertReplaceSupport = true,
+        resolveSupport = {
+          properties = { 'documentation', 'detail', 'additionalTextEdits', 'command', 'data' },
+        },
+        insertTextModeSupport = { valueSet = { 1 } },
+        labelDetailsSupport = true,
+      },
+      completionList = {
+        itemDefaults = { 'commitCharacters', 'editRange', 'insertTextFormat', 'insertTextMode', 'data' },
+      },
+      contextSupport = true,
+      insertTextMode = 1,
+    },
+    -- nvim-ufo folds through the language server when it can.
+    foldingRange = { dynamicRegistration = false, lineFoldingOnly = true },
   },
 }
 
-local function with_gated(base_list, field)
-  local list = vim.deepcopy(base_list)
-  for _, gated in ipairs(SDK_GATED_TOOLS) do
-    if vim.fn.executable(gated.executable) == 1 then
-      vim.list_extend(list, gated[field])
-    end
-  end
-  return list
+-- Formatting belongs to conform (project formatter, else oxfmt). svelte keeps
+-- its formatter: outside Prettier/Biome projects it is the only one. Dropping the
+-- capability in on_init also keeps these servers out of formatexpr (gq).
+-- Wraps instead of replacing: vue_ls needs its own on_init for vtsls forwarding.
+local function without_formatting(name)
+  local base = vim.lsp.config[name].on_init
+  vim.lsp.config(name, {
+    on_init = function(client, result)
+      client.server_capabilities.documentFormattingProvider = false
+      client.server_capabilities.documentRangeFormattingProvider = false
+      if base then
+        return base(client, result)
+      end
+    end,
+  })
 end
 
 return {
@@ -29,34 +57,21 @@ return {
     'neovim/nvim-lspconfig',
     event = { 'BufReadPre', 'BufNewFile' },
     -- mason.nvim is intentionally not a dependency: it loads on VeryLazy via
-    -- mason-tool-installer instead of delaying the first buffer. Only the PATH
-    -- entry mason would add is needed up front.
-    config = function(_, opts)
-      -- Diagnostic display is configured once, in config/autocmds.lua -- don't
-      -- duplicate vim.diagnostic.config() here, it'll race against that call.
+    -- mason-tool-installer instead of delaying the first buffer.
+    config = function()
+      local toolchain = require 'utils.toolchain'
+      toolchain.ensure_mason_on_path()
 
-      local lsp_utils = require 'utils.lsp'
-      lsp_utils.ensure_mason_on_path()
-      local capabilities = lsp_utils.capabilities()
-
-      -- Global override for floating preview border
-      local orig_util_open_floating_preview = vim.lsp.util.open_floating_preview
-      vim.lsp.util.open_floating_preview = function(contents, syntax, opts, ...)
-        opts = opts or {}
-        opts.border = opts.border or _G.config.ui.border -- Use global border
-        return orig_util_open_floating_preview(contents, syntax, opts, ...)
+      vim.lsp.config('*', { capabilities = capabilities })
+      for _, name in ipairs { 'vtsls', 'vue_ls' } do
+        without_formatting(name)
       end
 
       -- On wherever a server offers them; <leader>uh toggles hints per buffer.
       vim.lsp.inlay_hint.enable(true)
       vim.lsp.codelens.enable(true)
 
-      local servers = opts.servers or {}
-      for server_name, server_opts in pairs(servers) do
-        server_opts.capabilities = vim.tbl_deep_extend('force', capabilities, server_opts.capabilities or {})
-        vim.lsp.config(server_name, server_opts)
-        vim.lsp.enable(server_name)
-      end
+      toolchain.enable_servers()
     end,
   },
   {
@@ -68,24 +83,15 @@ return {
     build = ':MasonUpdate',
     cmd = 'Mason',
     config = function()
+      local toolchain = require 'utils.toolchain'
       require('mason').setup { ui = { border = _G.config.ui.border } }
+      -- Servers are enabled by utils.toolchain only, never just because Mason has them.
       require('mason-lspconfig').setup {
-        ensure_installed = with_gated({
-          'bashls',
-          'cssls',
-          'graphql',
-          'html',
-          'svelte',
-          'jsonls',
-          'lua_ls',
-          'vtsls',
-          'tailwindcss',
-          'yamlls',
-          'vue_ls',
-          -- 'prismals',
-        }, 'servers'),
-        automatic_enable = true,
+        ensure_installed = toolchain.servers(),
+        automatic_enable = false,
       }
+      -- On a fresh machine servers appear while nvim runs: start them right away.
+      require('mason-registry'):on('package:install:success', vim.schedule_wrap(toolchain.enable_servers))
     end,
   },
   {
@@ -94,7 +100,7 @@ return {
     lazy = true,
     -- Loading mason + mason-lspconfig + the tool installer costs ~100 ms of main-thread
     -- time. Do it shortly after startup finished instead of competing with it; the
-    -- servers already resolve through $PATH (see utils/lsp.lua).
+    -- servers already resolve through $PATH (see utils/toolchain).
     init = function()
       vim.api.nvim_create_autocmd('User', {
         pattern = 'VeryLazy',
@@ -108,17 +114,7 @@ return {
     end,
     config = function()
       require('mason-tool-installer').setup {
-        ensure_installed = with_gated({
-          -- Formatters & Linters
-          'eslint_d',
-          'prettierd',
-          'stylua',
-          'shellcheck',
-          'shfmt',
-          'markdownlint',
-          'yamllint',
-          'hadolint',
-        }, 'tools'),
+        ensure_installed = require('utils.toolchain').tools(),
         run_on_start = true,
         start_delay = 3000,
         debounce_hours = 8,
