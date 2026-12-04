@@ -14,14 +14,16 @@ command = /bin/zsh -c "tmux attach || tmux"
 # FONT CONFIGURATION
 # ============================================================================
 # Ghostty uses font-family for the main font, with automatic fallbacks
-font-family = JetBrainsMono Nerd Font
+# font-family = JetBrainsMono Nerd Font
+font-family = Maple Mono NF
 # font-style = Medium
 font-size = 14
 font-feature = calt
 font-feature = liga
 
 # Additional font options
-font-thicken = true
+# Off for Maple Mono: thickening makes its thin strokes look bold and smudgy
+font-thicken = false
 font-thicken-strength = 100
 window-colorspace = display-p3
 # adjust-cell-height = 5  # Uncomment to increase line height (pixels or % like 35%)
@@ -124,7 +126,9 @@ link-url = true
 
 # theme = Catppuccin Mocha
 # theme = light:Catppuccin Latte,dark:Catppuccin Mocha  # Auto-switch
-theme = Wezterm
+# theme = Kanagawa Wave
+# theme = Claude Dark
+theme = Catppuccin Mocha
 
 # ============================================================================
 # PERFORMANCE
