@@ -4,7 +4,5 @@ test.sh
 nvim
 
 spell/
-lazy-lock.json
-
 .vscode
 .github
