@@ -149,9 +149,11 @@ local function web(bufnr)
 end
 
 -- oxfmt cannot format Svelte without the project's svelte compiler; without a project
--- formatter, the Svelte language server formats instead (lsp_format = 'fallback').
+-- formatter, the Svelte language server formats after the fix-all. 'fallback' would
+-- never reach it: conform counts lsp_fix_all as a formatter.
 local function svelte(bufnr)
-  return { 'lsp_fix_all', project_formatter(bufnr) }
+  local project = project_formatter(bufnr)
+  return { 'lsp_fix_all', project, lsp_format = project and 'never' or 'last' }
 end
 
 local formatters_by_ft = {
