@@ -186,7 +186,6 @@ local function apply_ui_highlights()
     SnacksPickerGitStatusIgnored = { fg = colors.muted },
     SnacksPickerGitStatusUnmerged = { fg = colors.error },
 
-
     DiagnosticSignError = { fg = colors.error, bg = transparent and 'NONE' or colors.bg },
     DiagnosticSignWarn = { fg = colors.warning, bg = transparent and 'NONE' or colors.bg },
     DiagnosticSignInfo = { fg = colors.info, bg = transparent and 'NONE' or colors.bg },
