@@ -1,6 +1,6 @@
 # shellcheck shell=bash disable=SC2034
-# Colors come from powerline_colors.sh, which nvim's theme sync rewrites. Layout lives in _bubble_layout.sh.
-_PL_COLORS="${HOME}/.config/tmux/powerline_colors.sh"
+# Colors come from powerline_colors.sh, which nvim's theme sync generates while it runs. Layout lives in _bubble_layout.sh.
+_PL_COLORS="${XDG_CONFIG_HOME:-$HOME/.config}/tmux/powerline_colors.sh"
 if [ -f "$_PL_COLORS" ]; then
 	# shellcheck source=/dev/null
 	source "$_PL_COLORS"

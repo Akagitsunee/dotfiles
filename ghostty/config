@@ -130,6 +130,10 @@ link-url = true
 # theme = Claude Dark
 theme = Catppuccin Mocha
 
+# While Neovim runs, its theme sync writes the palette here (generated, not versioned).
+# Loaded after this file, so its colors win; "?" = optional, no error when it is absent.
+config-file = ?nvim-sync.conf
+
 # ============================================================================
 # PERFORMANCE
 # ============================================================================

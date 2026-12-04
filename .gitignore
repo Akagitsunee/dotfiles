@@ -20,6 +20,9 @@ nvim/nvim.log
 
 # Ghostty generated state
 ghostty/startup.log
+# Written by nvim's theme sync (nvim/lua/config/theme_sync.lua) while Neovim runs
+ghostty/nvim-sync.conf
+ghostty/themes/NvimSync
 
 # Local tool state
 .luarc.json
