@@ -4,7 +4,7 @@
 _G.config = {
   -- 🎨 VISUAL DESIGN
   ui = {
-    border = 'rounded', -- Used by: LSP, Telescope, Which-key, Noice, etc.
+    border = 'rounded', -- Plugin floats (Mason, Lazy, diagnostics); core floats use winborder
     borderchars = { '─', '│', '─', '│', '╭', '╮', '╯', '╰' },
     transparency = 0.9, -- Global transparency level
     -- Keep floats fully opaque: with blend > 0 the blank cells of a float let the

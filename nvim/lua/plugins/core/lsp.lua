@@ -6,7 +6,7 @@
 
 -- Mirrors blink.cmp 1.x get_lsp_capabilities() so the first buffer does not
 -- load blink (~30-50 ms) just to build this table. blink re-applies the same
--- table through vim.lsp.config('*') when it loads on InsertEnter.
+-- table through vim.lsp.config('*') when it loads.
 local capabilities = {
   textDocument = {
     completion = {
@@ -30,8 +30,6 @@ local capabilities = {
       contextSupport = true,
       insertTextMode = 1,
     },
-    -- nvim-ufo folds through the language server when it can.
-    foldingRange = { dynamicRegistration = false, lineFoldingOnly = true },
   },
 }
 
