@@ -10,7 +10,7 @@ export TMUX_POWERLINE_DEBUG_MODE_ENABLED="false"
 export TMUX_POWERLINE_PATCHED_FONT_IN_USE="true"
 
 # The theme to use.
-export TMUX_POWERLINE_THEME="bubble"
+export TMUX_POWERLINE_THEME="terminal" # follows the Ghostty palette; "bubble" = fixed Catppuccin Frappe
 # Overlay directory to look for themes. There you can put your own themes outside the repo. Fallback will still be the "themes" directory in the repo.
 export TMUX_POWERLINE_DIR_USER_THEMES="${XDG_CONFIG_HOME:-$HOME/.config}/tmux-powerline/themes"
 # Overlay directory to look for segments. There you can put your own segments outside the repo. Fallback will still be the "segments" directory in the repo.
@@ -26,12 +26,12 @@ export TMUX_POWERLINE_WINDOW_STATUS_LINE=0
 export TMUX_POWERLINE_STATUS_INTERVAL="1"
 # The location of the window list. Can be "absolute-centre, centre, left, right".
 # Note that "absolute-centre" is only supported on `tmux -V` >= 3.2.
-export TMUX_POWERLINE_STATUS_JUSTIFICATION="absolute-centre"
+export TMUX_POWERLINE_STATUS_JUSTIFICATION="absolute-centre" # tabs pinned to the exact middle; pwd_fit keeps the left side inside its half
 
 # The maximum length of the left status bar.
 export TMUX_POWERLINE_STATUS_LEFT_LENGTH="60"
 # The maximum length of the right status bar.
-export TMUX_POWERLINE_STATUS_RIGHT_LENGTH="90"
+export TMUX_POWERLINE_STATUS_RIGHT_LENGTH="60" # hard cap for the right side
 
 # The separator to use between windows on the status bar.
 export TMUX_POWERLINE_WINDOW_STATUS_SEPARATOR=""
@@ -256,7 +256,7 @@ export TMUX_POWERLINE_SEG_NOW_PLAYING_MUSIC_PLAYER="spotify"
 # File to be read in case the song is being read from a file
 export TMUX_POWERLINE_SEG_NOW_PLAYING_FILE_NAME=""
 # Maximum output length.
-export TMUX_POWERLINE_SEG_NOW_PLAYING_MAX_LEN="40"
+export TMUX_POWERLINE_SEG_NOW_PLAYING_MAX_LEN="20" # shorter so the right side fits in 60 cols
 # How to handle too long strings. Can be trim, roll.
 export TMUX_POWERLINE_SEG_NOW_PLAYING_TRIM_METHOD="trim"
 # Characters per second to roll if rolling trim method is used.
@@ -343,7 +343,7 @@ export TMUX_POWERLINE_SEG_UTC_TIME_FORMAT="%H:%M %Z"
 
 # vcs_branch.sh 
 # Max length of the branch name.
-export TMUX_POWERLINE_SEG_VCS_BRANCH_MAX_LEN=""
+export TMUX_POWERLINE_SEG_VCS_BRANCH_MAX_LEN="20" # long feature branches would eat the path width
 # Symbol when branch length exceeds max length
 # export TMUX_POWERLINE_SEG_VCS_BRANCH_TRUNCATE_SYMBOL="…"
 # Default branch symbol
