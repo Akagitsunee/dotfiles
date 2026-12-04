@@ -123,7 +123,7 @@ vim.api.nvim_create_user_command('ToggleTransparency', function()
 end, { desc = 'Toggle transparent background' })
 
 vim.api.nvim_create_user_command('ThemeInfo', function()
-  print('Current theme: ' .. _G.config.theme.name)
+  print('Current theme: ' .. require('nvconfig').base46.theme)
   print('Transparent: ' .. tostring(_G.config.theme.transparent_background))
 end, { desc = 'Show current theme information' })
 
