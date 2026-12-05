@@ -8,8 +8,9 @@
 -- Surfaces, darkest first (checked against a running IntelliJ):
 --   #191A1C  tool windows such as the project view
 --   #1E1F22  editor
---   #26282C  main window behind the islands, popups, status bar, caret row
---   #2B2D30  inline surfaces (code blocks, breadcrumb hover)
+--   #26282C  main window behind the islands, status bar, caret row; with the
+--            frosted frame this is Ghostty's background tint, not a cell colour
+--   #2B2D30  popups and inline surfaces (code blocks, breadcrumb hover)
 --   #393B40  borders, folded text, inlay hints
 local M = {}
 
@@ -48,7 +49,7 @@ M.base_30 = {
   -- accent (statusline mode, titles) and popups, which JetBrains draws lighter
   -- than the editor.
   selection = '#2A4371',
-  popup = '#26282C',
+  popup = '#2B2D30',
   accent = '#548AF7',
 }
 

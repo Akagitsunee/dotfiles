@@ -143,25 +143,35 @@ local function apply_ui_highlights()
   local panel_bg = colors.popup
   local float_bg = colors.popup
   local surface_bg = colors.surface
-  local split_frame_bg = transparent and 'NONE' or colors.frame
 
+  -- Islands: the panels (editor, project view) are solid, everything between
+  -- them is the terminal's own background, which Ghostty draws frosted
+  -- (background-opacity + blur; theme_sync tints it with the frame colour).
+  -- So Normal has no background and editor windows get theirs from
+  -- IslandsEditor through 'winhighlight' (config/options.lua).
   local highlights = {
+    Normal = { fg = colors.fg, bg = 'NONE' },
+    IslandsEditor = { fg = colors.fg, bg = transparent and 'NONE' or colors.bg },
+    -- The sticky context is a float over the editor; it takes the editor colour, not glass.
+    TreesitterContext = { bg = transparent and 'NONE' or colors.bg },
+    TreesitterContextLineNumber = { fg = colors.line_number, bg = transparent and 'NONE' or colors.bg },
     NormalFloat = { bg = float_bg, fg = colors.fg },
     FloatBorder = { bg = float_bg, fg = colors.border },
     FloatTitle = { bg = float_bg, fg = colors.primary, bold = true },
-    WinBar = { bg = 'NONE', fg = colors.muted },
-    WinBarNC = { bg = 'NONE', fg = colors.line_number },
-    -- Splits are a one-column gap in the frame colour instead of a drawn line.
-    WinSeparator = transparent and { fg = colors.subtle, bg = 'NONE' } or { fg = colors.frame, bg = colors.frame },
-    StatusLine = { fg = colors.muted, bg = split_frame_bg },
-    StatusLineNC = { fg = colors.line_number, bg = split_frame_bg },
+    -- The winbar is the tab strip, part of the editor island.
+    WinBar = { bg = transparent and 'NONE' or colors.bg, fg = colors.muted },
+    WinBarNC = { bg = transparent and 'NONE' or colors.bg, fg = colors.line_number },
+    -- Splits are a one-column gap of glass (fillchars vert/horiz are blank).
+    WinSeparator = { fg = colors.subtle, bg = 'NONE' },
+    StatusLine = { fg = colors.muted, bg = 'NONE' },
+    StatusLineNC = { fg = colors.line_number, bg = 'NONE' },
 
-    -- Project view (snacks explorer): a rounded island on the frame colour.
-    IslandsFrame = { bg = split_frame_bg },
+    -- Project view (snacks explorer): a solid panel on the glass.
+    IslandsFrame = { bg = 'NONE' },
     IslandsPanel = { fg = colors.fg, bg = transparent and 'NONE' or colors.panel },
-    IslandsGap = { bg = split_frame_bg },
-    IslandsTitleBar = { fg = colors.fg, bg = split_frame_bg, bold = true },
-    TabLineFill = { bg = split_frame_bg },
+    IslandsGap = { bg = 'NONE' },
+    IslandsTitleBar = { fg = colors.fg, bg = 'NONE', bold = true },
+    TabLineFill = { bg = 'NONE' },
     IslandsTitle = { fg = colors.fg, bg = transparent and 'NONE' or colors.panel, bold = true },
     SnacksPickerTree = { fg = colors.surface },
     SnacksPickerPathHidden = { fg = colors.muted },

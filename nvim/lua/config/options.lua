@@ -35,9 +35,20 @@ opt.showtabline = 2
 opt.tabline = "%#IslandsTitleBar#  %{fnamemodify(getcwd(), ':t')}"
 opt.laststatus = 3 -- one global statusline
 opt.listchars = { tab = '→ ', trail = '·', nbsp = '␣', extends = '▶', precedes = '◀' }
+-- Editor windows carry the editor colour; Normal itself has none, so the gaps
+-- between windows show the terminal background (frosted glass in Ghostty).
+-- Plugin windows set their own 'winhighlight'.
+opt.winhighlight = 'Normal:IslandsEditor,NormalNC:IslandsEditor'
 opt.fillchars:append {
   stl = ' ',
   stlnc = ' ',
+  vert = ' ',
+  horiz = ' ',
+  horizup = ' ',
+  horizdown = ' ',
+  vertleft = ' ',
+  vertright = ' ',
+  verthoriz = ' ',
   eob = ' ',
   fold = ' ',
   foldopen = '',

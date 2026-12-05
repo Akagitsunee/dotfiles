@@ -64,9 +64,11 @@ window-padding-x = 0
 window-padding-y = 0
 window-padding-balance = true
 
-# Background opacity
-background-opacity = 0.96
-background-blur = true
+# Background opacity: frosted glass. Only cells on the terminal's own background
+# are see-through; cells with a colour of their own stay solid. Neovim uses this
+# for the islands look: solid panels, frosted gaps between them.
+background-opacity = 0.85
+background-blur = 24
 
 # Treat Option as Alt so Alt+key reaches tmux and nvim (U.S. layout: no special characters lost)
 macos-option-as-alt = true

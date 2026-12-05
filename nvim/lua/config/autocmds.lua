@@ -30,16 +30,6 @@ autocmd('TextYankPost', {
   end,
 })
 
--- Transparent themes leave Normal without a background; the sticky context
--- header then needs none either, or it shows as an opaque bar.
-local function treesitter_context_bg()
-  if vim.api.nvim_get_hl(0, { name = 'Normal' }).bg == nil then
-    vim.api.nvim_set_hl(0, 'TreesitterContext', { bg = 'NONE' })
-  end
-end
-autocmd('ColorScheme', { group = groups.ui, desc = 'Transparent treesitter-context header', callback = treesitter_context_bg })
-vim.schedule(treesitter_context_bg)
-
 autocmd('FileType', {
   group = groups.ui,
   pattern = {
