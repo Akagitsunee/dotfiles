@@ -83,15 +83,62 @@ return {
     cmd = { 'Mason', 'MasonInstall', 'MasonUpdate', 'MasonUninstall', 'MasonLog' },
     config = function()
       require('mason').setup { ui = { border = _G.config.ui.border } }
+      local registry = require 'mason-registry'
       -- On a fresh machine servers appear while nvim runs: start them right away.
       -- Servers are enabled by utils.toolchain only, never just because Mason has them.
-      require('mason-registry'):on('package:install:success', vim.schedule_wrap(require('utils.toolchain').enable_servers))
+      registry:on('package:install:success', vim.schedule_wrap(require('utils.toolchain').enable_servers))
+
+      -- Installs report in one updating notification; failures also get their own
+      -- error toast from mason-tool-installer.
+      local started, finished, failed = 0, 0, 0
+      local function progress()
+        local msg = finished < started and ('Installing %d/%d'):format(finished, started) or ('Installed %d packages'):format(finished - failed)
+        if failed > 0 then
+          msg = msg .. (', %d failed (:Mason shows why)'):format(failed)
+        end
+        vim.notify(msg, failed > 0 and vim.log.levels.WARN or vim.log.levels.INFO, { id = 'mason_install', title = 'Mason' })
+      end
+      registry:on(
+        'package:install:handle',
+        vim.schedule_wrap(function()
+          started = started + 1
+          progress()
+        end)
+      )
+      registry:on(
+        'package:install:success',
+        vim.schedule_wrap(function()
+          finished = finished + 1
+          progress()
+        end)
+      )
+      registry:on(
+        'package:install:failed',
+        vim.schedule_wrap(function()
+          finished, failed = finished + 1, failed + 1
+          progress()
+        end)
+      )
     end,
   },
   {
     'WhoIsSethDaniel/mason-tool-installer.nvim',
     dependencies = { 'mason-org/mason.nvim', 'mason-org/mason-lspconfig.nvim' },
     cmd = { 'MasonToolsInstall', 'MasonToolsUpdate' },
+    -- Its per-package "installing" / "installed" toasts (two per package on a fresh
+    -- machine) give way to mason's progress notification; its errors stay.
+    specs = {
+      {
+        'folke/snacks.nvim',
+        opts = {
+          notifier = {
+            filter = function(notif)
+              return notif.title ~= 'mason-tool-installer' or notif.level == 'error'
+            end,
+          },
+        },
+      },
+    },
     -- Loading mason + mason-lspconfig + the tool installer costs ~100 ms of main-thread
     -- time. Do it shortly after startup finished instead of competing with it; the
     -- servers already resolve through $PATH (see utils/toolchain).
