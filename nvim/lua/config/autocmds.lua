@@ -68,6 +68,11 @@ autocmd('QuitPre', {
   desc = 'Quit when only the explorer would be left',
   callback = function()
     vim.schedule(function()
+      -- :qa already quits; acting here again while Neovim exits recursed into
+      -- QuitPre and left an error behind ":qa!" from the dashboard.
+      if vim.v.exiting ~= vim.NIL then
+        return
+      end
       for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
         local is_split = vim.api.nvim_win_get_config(win).relative == ''
         if is_split and not vim.bo[vim.api.nvim_win_get_buf(win)].filetype:match '^snacks_' then
