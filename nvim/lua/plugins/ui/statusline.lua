@@ -80,7 +80,9 @@ return {
             local got, symbols = pcall(sources[name].get_symbols, buf, win, cursor)
             if got and #symbols > 0 then
               for _, symbol in ipairs(vim.list_slice(symbols, math.max(1, #symbols - 2))) do
-                parts[#parts + 1] = '%#' .. (symbol.icon_hl or 'IslandsCrumb') .. '#' .. esc(symbol.icon or '') .. '%#IslandsCrumb#' .. esc(symbol.name)
+                -- Treesitter names can be whole lines ("while vim.fn.strdisplaywidth(...)").
+                local name = vim.fn.strcharlen(symbol.name) > 24 and (vim.fn.strcharpart(symbol.name, 0, 23) .. '…') or symbol.name
+                parts[#parts + 1] = '%#' .. (symbol.icon_hl or 'IslandsCrumb') .. '#' .. esc(symbol.icon or '') .. '%#IslandsCrumb#' .. esc(name)
               end
               break
             end
