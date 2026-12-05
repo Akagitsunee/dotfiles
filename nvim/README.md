@@ -84,7 +84,8 @@ parsers. Each of the last two reports in one progress notification; failures sti
 
 ## Notes
 
-- The theme is kept in `lua/nvconfig.lua`. The compiled base46 cache (`.base46_cache/`) is rebuilt only when the theme, the transparency or the integration list changes (stamp in `$XDG_STATE_HOME/nvim/base46.stamp`), not on every start.
+- The theme is kept in `lua/nvconfig.lua`. The default, `islands_dark`, is JetBrains' Islands Dark (`lua/themes/islands_dark.lua`, colours taken from JetBrains' theme files). Any base46 theme works with `<leader>uc`; the islands layout (rounded project panel, splits as gaps, borderless popups that don't dim the editor) follows whichever theme is active.
+- The compiled base46 cache (`.base46_cache/`) is rebuilt only when the theme, the transparency, the integration list or a theme file in `lua/themes/` changes (stamp in `$XDG_STATE_HOME/nvim/base46.stamp`), not on every start.
 - Floating windows (pickers, Lazy, which-key, completion) always stay opaque. `:ToggleTransparency` makes only the editor background, statusline and winbar transparent.
 - Formatting prefers the project's own Prettier, ESLint or Biome config and falls back to `oxfmt` and `oxlint`.
 - The theme sync (`lua/config/theme_sync.lua`) only runs inside Ghostty or tmux with a UI attached. It writes untracked generated files (Ghostty `nvim-sync.conf`, tmux-powerline colors) and deletes them when the last Neovim exits.

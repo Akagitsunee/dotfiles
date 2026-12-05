@@ -32,8 +32,8 @@ opt.showtabline = 0
 opt.laststatus = 3 -- one global statusline
 opt.listchars = { tab = '→ ', trail = '·', nbsp = '␣', extends = '▶', precedes = '◀' }
 opt.fillchars:append {
-  stl = '━',
-  stlnc = '━',
+  stl = ' ',
+  stlnc = ' ',
   eob = ' ',
   fold = ' ',
   foldopen = '',

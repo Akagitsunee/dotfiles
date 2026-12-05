@@ -52,10 +52,20 @@ local function resolve_ui_colors()
     bg = normal.bg or palette.black or fallback.bg,
     panel = palette.darker_black or normal_float.bg or fallback.panel or normal.bg,
     surface = palette.black2 or hl('CursorLine').bg or fallback.surface or normal_float.bg or normal.bg,
-    subtle = separator.fg or fallback.subtle or comment.fg,
+    -- The window background behind the "islands" (JetBrains Islands): splits are
+    -- gaps in this colour and the status bar sits on it.
+    frame = palette.statusline_bg or palette.darker_black or fallback.panel or normal.bg,
+    border = palette.one_bg3 or separator.fg or fallback.subtle,
+    selection = palette.selection or palette.black2 or hl('CursorLine').bg,
+    vcs_added = hl('Added').fg or fallback.success,
+    vcs_modified = hl('Changed').fg or fallback.warning,
+    vcs_untracked = palette.baby_pink or fallback.error,
+    -- Not WinSeparator: that is painted in the frame colour below, so reading it
+    -- back would make guides and borders vanish into the frame.
+    subtle = palette.one_bg2 or separator.fg or fallback.subtle or comment.fg,
     fg = normal.fg or fallback.fg,
     muted = comment.fg or fallback.muted or line_nr.fg,
-    primary = cursor_line_nr.fg or directory.fg or fallback.primary,
+    primary = palette.accent or cursor_line_nr.fg or directory.fg or fallback.primary,
     secondary = special.fg or hint.fg or fallback.secondary,
     success = hl('String').fg or fallback.success,
     warning = warn.fg or fallback.warning,
@@ -71,13 +81,14 @@ local function set_hl(name, value)
   pcall(vim.api.nvim_set_hl, 0, name, value)
 end
 
+-- base46's own themes plus ours in lua/themes/.
 local function base46_theme_names()
-  local theme_dir = vim.fn.stdpath 'data' .. '/lazy/base46/lua/base46/themes'
   local names = {}
-
-  for _, file in ipairs(vim.fn.readdir(theme_dir)) do
-    if file:sub(-4) == '.lua' then
-      names[#names + 1] = file:gsub('%.lua$', '')
+  for _, dir in ipairs { vim.fn.stdpath 'data' .. '/lazy/base46/lua/base46/themes', vim.fn.stdpath 'config' .. '/lua/themes' } do
+    for _, file in ipairs(vim.fn.readdir(dir)) do
+      if file:sub(-4) == '.lua' then
+        names[#names + 1] = file:gsub('%.lua$', '')
+      end
     end
   end
 
@@ -131,24 +142,36 @@ local function apply_ui_highlights()
   local panel_bg = colors.panel
   local float_bg = colors.panel
   local surface_bg = colors.surface
-  local split_bg = transparent and 'NONE' or colors.panel
-  local split_surface_bg = transparent and 'NONE' or colors.surface
+  local split_frame_bg = transparent and 'NONE' or colors.frame
 
   local highlights = {
     NormalFloat = { bg = float_bg, fg = colors.fg },
-    FloatBorder = { bg = float_bg, fg = colors.subtle },
+    FloatBorder = { bg = float_bg, fg = colors.border },
     FloatTitle = { bg = float_bg, fg = colors.primary, bold = true },
     WinBar = { bg = 'NONE', fg = colors.muted },
     WinBarNC = { bg = 'NONE', fg = colors.line_number },
-    WinSeparator = { fg = colors.subtle, bg = 'NONE' },
-    LspInlayHint = { fg = colors.muted, bg = transparent and 'NONE' or colors.bg, italic = true },
+    -- Splits are a one-column gap in the frame colour instead of a drawn line.
+    WinSeparator = transparent and { fg = colors.subtle, bg = 'NONE' } or { fg = colors.frame, bg = colors.frame },
+    StatusLine = { fg = colors.muted, bg = split_frame_bg },
+    StatusLineNC = { fg = colors.line_number, bg = split_frame_bg },
+
+    -- Project view (snacks explorer): a rounded island on the frame colour.
+    IslandsFrame = { bg = split_frame_bg },
+    IslandsPanel = { fg = colors.fg, bg = transparent and 'NONE' or colors.bg },
+    IslandsBorder = { fg = colors.border, bg = split_frame_bg },
+    IslandsTitle = { fg = colors.fg, bg = split_frame_bg, bold = true },
+    SnacksPickerTree = { fg = colors.surface },
+    SnacksPickerPathHidden = { fg = colors.muted },
+    SnacksPickerPathIgnored = { fg = colors.line_number },
+    -- Inlay hints sit on a faint chip, like JetBrains parameter hints.
+    LspInlayHint = { fg = colors.muted, bg = transparent and 'NONE' or colors.surface, italic = true },
     SnacksIndent = { fg = colors.subtle, nocombine = true },
     SnacksIndentScope = { fg = colors.line_number, nocombine = true },
 
     WhichKey = { fg = colors.primary, bg = float_bg },
     WhichKeyNormal = { fg = colors.fg, bg = float_bg },
     WhichKeyFloat = { bg = float_bg },
-    WhichKeyBorder = { fg = colors.subtle, bg = float_bg },
+    WhichKeyBorder = { fg = colors.border, bg = float_bg },
     WhichKeyTitle = { fg = colors.primary, bg = float_bg, bold = true },
     WhichKeyGroup = { fg = colors.secondary, bold = true },
     WhichKeyDesc = { fg = colors.fg },
@@ -159,7 +182,7 @@ local function apply_ui_highlights()
     SnacksPicker = { fg = colors.fg, bg = float_bg },
     SnacksPickerBox = { bg = panel_bg },
     SnacksPickerList = { fg = colors.fg, bg = panel_bg },
-    SnacksPickerListCursorLine = { bg = surface_bg },
+    SnacksPickerListCursorLine = { bg = colors.selection },
     SnacksPickerPreview = { fg = colors.fg, bg = panel_bg },
     SnacksPickerPreviewCursorLine = { bg = surface_bg },
     SnacksPickerInput = { fg = colors.fg, bg = panel_bg },
@@ -167,21 +190,28 @@ local function apply_ui_highlights()
     SnacksPickerPrompt = { fg = colors.primary, bg = panel_bg },
     SnacksPickerSpinner = { fg = colors.secondary, bg = panel_bg },
     SnacksPickerTotals = { fg = colors.muted, bg = panel_bg },
+    -- Plain titles in the border, like JetBrains popups (base46 paints them as chips).
+    SnacksTitle = { fg = colors.fg, bg = float_bg, bold = true },
+    SnacksPickerTitle = { fg = colors.fg, bg = float_bg, bold = true },
+    SnacksPickerInputTitle = { fg = colors.fg, bg = float_bg, bold = true },
+    SnacksPickerListTitle = { fg = colors.fg, bg = float_bg, bold = true },
+    SnacksPickerPreviewTitle = { fg = colors.muted, bg = float_bg },
+    SnacksPickerBoxTitle = { fg = colors.fg, bg = float_bg, bold = true },
     SnacksPickerToggle = { fg = colors.secondary, bg = panel_bg },
     SnacksPickerMatch = { fg = colors.warning, bold = true },
     SnacksPickerSearch = { fg = colors.warning, bold = true },
     SnacksPickerDir = { fg = colors.muted },
-    SnacksPickerDirectory = { fg = colors.primary },
+    SnacksPickerDirectory = { fg = colors.fg },
     SnacksPickerFile = { fg = colors.fg },
     SnacksPickerDimmed = { fg = colors.muted },
     SnacksPickerDelim = { fg = colors.subtle },
     SnacksPickerComment = { fg = colors.muted, italic = true },
-    SnacksPickerGitStatusAdded = { fg = colors.success },
-    SnacksPickerGitStatusModified = { fg = colors.warning },
+    SnacksPickerGitStatusAdded = { fg = colors.vcs_added },
+    SnacksPickerGitStatusModified = { fg = colors.vcs_modified },
     SnacksPickerGitStatusDeleted = { fg = colors.error },
-    SnacksPickerGitStatusRenamed = { fg = colors.secondary },
+    SnacksPickerGitStatusRenamed = { fg = colors.vcs_modified },
     SnacksPickerGitStatusStaged = { fg = colors.info },
-    SnacksPickerGitStatusUntracked = { fg = colors.success },
+    SnacksPickerGitStatusUntracked = { fg = colors.vcs_untracked },
     SnacksPickerGitStatusIgnored = { fg = colors.muted },
     SnacksPickerGitStatusUnmerged = { fg = colors.error },
 
@@ -204,11 +234,17 @@ local function apply_ui_highlights()
 end
 
 -- Stamp of what the compiled base46 cache was built for (theme, transparency,
--- integration list). Kept outside the cache directory because every file in
--- there is sourced at startup.
+-- integration list, and the edit time of our own theme file in lua/themes/).
+-- Kept outside the cache directory because every file in there is sourced at startup.
 local function theme_stamp()
   local base46 = require('nvconfig').base46
-  return table.concat({ base46.theme, tostring(_G.config.theme.transparent_background), table.concat(base46.integrations, ',') }, '|')
+  local own_theme = vim.uv.fs_stat(vim.fn.stdpath 'config' .. '/lua/themes/' .. base46.theme .. '.lua')
+  return table.concat({
+    base46.theme,
+    tostring(_G.config.theme.transparent_background),
+    table.concat(base46.integrations, ','),
+    own_theme and tostring(own_theme.mtime.sec) or '',
+  }, '|')
 end
 
 local function stamp_path()

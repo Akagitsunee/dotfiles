@@ -1,7 +1,7 @@
 local M = {}
 
 M.base46 = {
-  theme = 'default-dark',
+  theme = 'islands_dark', -- lua/themes/islands_dark.lua
   transparency = _G.config and _G.config.theme and _G.config.theme.transparent_background or false,
   theme_toggle = { 'onedark', 'one_light' },
   -- Highlight sets for the plugins in use, on top of base46's defaults.
@@ -25,9 +25,6 @@ M.base46 = {
   hl_override = {
     Comment = {
       italic = true,
-    },
-    CursorLine = {
-      bg = 'NONE',
     },
     CursorLineNr = {
       bold = true,

@@ -23,14 +23,49 @@ return {
       explorer = { enabled = true, replace_netrw = true },
       picker = {
         enabled = true, -- also takes over vim.ui.select (code actions, ...)
+        -- Popups float over the editor without dimming it, as in JetBrains.
+        layout = { layout = { backdrop = false } },
+        layouts = {
+          -- JetBrains Islands project view: one rounded panel on the frame colour.
+          -- The search row only shows while focused (/ opens it, like speed search).
+          islands_sidebar = {
+            preview = 'main',
+            layout = {
+              backdrop = false,
+              width = 34,
+              min_width = 34,
+              height = 0,
+              position = 'left',
+              border = 'none',
+              box = 'vertical',
+              wo = { winhighlight = 'Normal:IslandsFrame,NormalFloat:IslandsFrame' },
+              {
+                box = 'vertical',
+                border = 'rounded',
+                title = ' {title} ',
+                title_pos = 'left',
+                wo = { winhighlight = 'NormalFloat:IslandsPanel,FloatBorder:IslandsBorder,FloatTitle:IslandsTitle' },
+                { win = 'input', height = 1, border = 'bottom' },
+                { win = 'list', border = 'none' },
+              },
+              { win = 'preview', title = '{preview}', height = 0.4, border = 'rounded' },
+            },
+          },
+        },
         -- fd/rg already skip .gitignore'd files; dotfiles stay visible like in JetBrains.
         sources = {
           files = { hidden = true },
           grep = { hidden = true },
           explorer = {
             hidden = true,
+            title = 'Project',
+            layout = { preset = 'islands_sidebar', preview = false, auto_hide = { 'input' } },
             win = {
+              input = {
+                wo = { winhighlight = 'NormalFloat:IslandsPanel,FloatBorder:IslandsBorder' },
+              },
               list = {
+                wo = { winhighlight = 'NormalFloat:IslandsPanel' },
                 keys = {
                   -- Leave <C-j>/<C-k> to vim-tmux-navigator.
                   ['<c-j>'] = false,
