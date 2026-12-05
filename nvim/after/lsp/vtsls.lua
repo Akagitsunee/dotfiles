@@ -24,6 +24,10 @@ return {
   settings = {
     vtsls = {
       autoUseWorkspaceTsdk = true,
+      -- At most 100 completion items, fuzzy-matched by the server; blink asks again
+      -- as you type and vtsls re-filters its cached list. Unlimited, each word start
+      -- sent ~540 KB of global names, and decoding that froze typing for ~20 ms.
+      experimental = { completion = { enableServerSideFuzzyMatch = true, entriesLimit = 100 } },
       tsserver = {
         globalPlugins = has_vue and {
           {
