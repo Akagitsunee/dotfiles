@@ -51,6 +51,7 @@ local function resolve_ui_colors()
   return {
     bg = normal.bg or palette.black or fallback.bg,
     panel = palette.darker_black or normal_float.bg or fallback.panel or normal.bg,
+    popup = palette.popup or palette.darker_black or normal_float.bg or fallback.panel or normal.bg,
     surface = palette.black2 or hl('CursorLine').bg or fallback.surface or normal_float.bg or normal.bg,
     -- The window background behind the "islands" (JetBrains Islands): splits are
     -- gaps in this colour and the status bar sits on it.
@@ -139,8 +140,8 @@ local function apply_ui_highlights()
   -- Floating windows (pickers, which-key, notifications, ...) must stay opaque even
   -- when the editor background is transparent, otherwise the text behind them shows
   -- through. Only splits (explorer, statusline, winbar, signs) follow the transparency.
-  local panel_bg = colors.panel
-  local float_bg = colors.panel
+  local panel_bg = colors.popup
+  local float_bg = colors.popup
   local surface_bg = colors.surface
   local split_frame_bg = transparent and 'NONE' or colors.frame
 
@@ -157,9 +158,11 @@ local function apply_ui_highlights()
 
     -- Project view (snacks explorer): a rounded island on the frame colour.
     IslandsFrame = { bg = split_frame_bg },
-    IslandsPanel = { fg = colors.fg, bg = transparent and 'NONE' or colors.bg },
-    IslandsBorder = { fg = colors.border, bg = split_frame_bg },
-    IslandsTitle = { fg = colors.fg, bg = split_frame_bg, bold = true },
+    IslandsPanel = { fg = colors.fg, bg = transparent and 'NONE' or colors.panel },
+    IslandsGap = { bg = split_frame_bg },
+    IslandsTitleBar = { fg = colors.fg, bg = split_frame_bg, bold = true },
+    TabLineFill = { bg = split_frame_bg },
+    IslandsTitle = { fg = colors.fg, bg = transparent and 'NONE' or colors.panel, bold = true },
     SnacksPickerTree = { fg = colors.surface },
     SnacksPickerPathHidden = { fg = colors.muted },
     SnacksPickerPathIgnored = { fg = colors.line_number },

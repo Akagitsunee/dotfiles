@@ -5,18 +5,18 @@
 -- platform/platform-resources/src/themes/islands): ManyIslandsDark.theme.json
 -- for the UI and IslandSchemeDark.xml for the editor.
 --
--- Surfaces, darkest first:
---   #191A1C  editor and tool windows (the "islands")
---   #1F2024  caret row
---   #26282C  main window behind the islands, popups, status bar
+-- Surfaces, darkest first (checked against a running IntelliJ):
+--   #191A1C  tool windows such as the project view
+--   #1E1F22  editor
+--   #26282C  main window behind the islands, popups, status bar, caret row
 --   #2B2D30  inline surfaces (code blocks, breadcrumb hover)
 --   #393B40  borders, folded text, inlay hints
 local M = {}
 
 M.base_30 = {
   white = '#DFE1E5',
-  darker_black = '#26282C', -- popups and panels (layer 1)
-  black = '#191A1C', -- editor background (layer 0)
+  darker_black = '#191A1C', -- tool windows (project view)
+  black = '#1E1F22', -- editor background
   black2 = '#2B2D30',
   one_bg = '#26282C',
   one_bg2 = '#33353B',
@@ -44,15 +44,17 @@ M.base_30 = {
   lightbg = '#33353B',
   pmenu_bg = '#2A4371',
   folder_bg = '#9FA2A8',
-  -- Not base46 keys: colorscheme.lua reads them for focused list rows and
-  -- for the accent (statusline mode, titles).
+  -- Not base46 keys: colorscheme.lua reads them for focused list rows, the
+  -- accent (statusline mode, titles) and popups, which JetBrains draws lighter
+  -- than the editor.
   selection = '#2A4371',
+  popup = '#26282C',
   accent = '#548AF7',
 }
 
 M.base_16 = {
-  base00 = '#191A1C',
-  base01 = '#1F2024',
+  base00 = '#1E1F22',
+  base01 = '#26282C',
   base02 = '#2B2D30',
   base03 = '#4B5059',
   base04 = '#868A91',
@@ -77,11 +79,11 @@ M.polish_hl = {
   defaults = {
     LineNr = { fg = '#4B5059' },
     CursorLineNr = { fg = '#A1A3AB' },
-    CursorLine = { bg = '#1F2024' },
+    CursorLine = { bg = '#26282E' },
     Visual = { bg = '#214283' },
     Search = { fg = 'NONE', bg = '#114957' },
-    IncSearch = { fg = '#191A1C', bg = '#BA9752' },
-    CurSearch = { fg = '#191A1C', bg = '#BA9752' },
+    IncSearch = { fg = '#1E1F22', bg = '#BA9752' },
+    CurSearch = { fg = '#1E1F22', bg = '#BA9752' },
     MatchParen = { bg = '#43454A', bold = true },
     Folded = { fg = '#868991', bg = '#393B40' },
     NonText = { fg = '#6F737A' },

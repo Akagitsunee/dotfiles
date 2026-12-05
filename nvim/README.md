@@ -84,7 +84,8 @@ parsers. Each of the last two reports in one progress notification; failures sti
 
 ## Notes
 
-- The theme is kept in `lua/nvconfig.lua`. The default, `islands_dark`, is JetBrains' Islands Dark (`lua/themes/islands_dark.lua`, colours taken from JetBrains' theme files). Any base46 theme works with `<leader>uc`; the islands layout (rounded project panel, splits as gaps, borderless popups that don't dim the editor) follows whichever theme is active.
+- The theme is kept in `lua/nvconfig.lua`. The default, `islands_dark`, is JetBrains' Islands Dark (`lua/themes/islands_dark.lua`, colours from JetBrains' theme files and a running IntelliJ). It is a base46 theme like the others, so `<leader>uc` switches freely. The islands layout (borderless project panel, splits and the top row as gaps in the frame colour, popups that don't dim the editor) follows whichever theme is active; its colours come from each theme's `darker_black` (panel), `black` (editor) and `statusline_bg` (frame).
+- Rounded panel corners come from a Ghostty shader, `ghostty/shaders/islands.glsl`, which knows only the islands_dark colours. With another theme or outside Neovim it changes nothing.
 - The compiled base46 cache (`.base46_cache/`) is rebuilt only when the theme, the transparency, the integration list or a theme file in `lua/themes/` changes (stamp in `$XDG_STATE_HOME/nvim/base46.stamp`), not on every start.
 - Floating windows (pickers, Lazy, which-key, completion) always stay opaque. `:ToggleTransparency` makes only the editor background, statusline and winbar transparent.
 - Formatting prefers the project's own Prettier, ESLint or Biome config and falls back to `oxfmt` and `oxlint`.

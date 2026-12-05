@@ -25,9 +25,14 @@ return {
         enabled = true, -- also takes over vim.ui.select (code actions, ...)
         -- Popups float over the editor without dimming it, as in JetBrains.
         layout = { layout = { backdrop = false } },
+        -- Indentation without guide lines, as in the JetBrains project view.
+        icons = { tree = { vertical = '  ', middle = '  ', last = '  ' } },
         layouts = {
-          -- JetBrains Islands project view: one rounded panel on the frame colour.
-          -- The search row only shows while focused (/ opens it, like speed search).
+          -- JetBrains Islands project view: a darker panel set off from the window
+          -- by background alone, with no drawn border. Its "border" is blank cells:
+          -- a gap column on the left (frame colour) and a header row on top
+          -- (panel colour) that carries the title. The search row only shows
+          -- while focused (/ opens it, like speed search).
           islands_sidebar = {
             preview = 'main',
             layout = {
@@ -41,10 +46,10 @@ return {
               wo = { winhighlight = 'Normal:IslandsFrame,NormalFloat:IslandsFrame' },
               {
                 box = 'vertical',
-                border = 'rounded',
-                title = ' {title} ',
+                border = { { ' ', 'IslandsGap' }, { ' ', 'IslandsPanel' }, '', '', '', '', '', { ' ', 'IslandsGap' } },
+                title = '{title}',
                 title_pos = 'left',
-                wo = { winhighlight = 'NormalFloat:IslandsPanel,FloatBorder:IslandsBorder,FloatTitle:IslandsTitle' },
+                wo = { winhighlight = 'NormalFloat:IslandsPanel,FloatTitle:IslandsTitle' },
                 { win = 'input', height = 1, border = 'bottom' },
                 { win = 'list', border = 'none' },
               },
@@ -60,12 +65,24 @@ return {
             hidden = true,
             title = 'Project',
             layout = { preset = 'islands_sidebar', preview = false, auto_hide = { 'input' } },
+            -- snacks ignores win.list.wo.winhighlight and restores the list window's
+            -- options from the layout's saved copy on every update, so recolour
+            -- that copy and the live window once the explorer is shown.
+            on_show = function(picker)
+              local saved = picker.layout.win_opts and picker.layout.win_opts.list
+              for _, opts in ipairs { picker.list.win.opts, saved } do
+                opts.wo.winhighlight = opts.wo.winhighlight:gsub('NormalFloat:SnacksPickerList', 'NormalFloat:IslandsPanel')
+              end
+              if picker.list.win:valid() then
+                local win = picker.list.win.win
+                vim.wo[win].winhighlight = vim.wo[win].winhighlight:gsub('NormalFloat:SnacksPickerList', 'NormalFloat:IslandsPanel')
+              end
+            end,
             win = {
               input = {
-                wo = { winhighlight = 'NormalFloat:IslandsPanel,FloatBorder:IslandsBorder' },
+                wo = { winhighlight = 'Normal:IslandsPanel,NormalFloat:IslandsPanel,FloatBorder:IslandsPanel' },
               },
               list = {
-                wo = { winhighlight = 'NormalFloat:IslandsPanel' },
                 keys = {
                   -- Leave <C-j>/<C-k> to vim-tmux-navigator.
                   ['<c-j>'] = false,
