@@ -1,6 +1,21 @@
 -- ============================================================================
 -- Git: gitsigns in the gutter, diffview for merges/history, lazygit
 -- ============================================================================
+
+-- Runs fn with the current file's repository root (like the other pickers, not
+-- the cwd). Outside a repository the git keys say so instead of an error toast.
+---@param fn fun(root: string)
+local function in_repo(fn)
+  return function()
+    local root = Snacks.git.get_root()
+    if root then
+      fn(root)
+    else
+      vim.notify('Not in a git repository', vim.log.levels.INFO, { title = 'Git' })
+    end
+  end
+end
+
 return {
   -- --------------------------------------------------------------------------
   -- gitsigns: hunk signs, staging and blame (keys only in git-tracked buffers)
@@ -8,6 +23,16 @@ return {
   {
     'lewis6991/gitsigns.nvim',
     event = { 'BufNewFile', 'BufReadPre' },
+    -- on_attach maps the hunk keys per buffer; elsewhere they would fall through
+    -- to Vim (<Space> then gs sleeps, gr replaces a character), so say why instead.
+    init = function()
+      local note = in_repo(function()
+        vim.notify('Git signs are off for this buffer', vim.log.levels.INFO, { title = 'Git' })
+      end)
+      for _, lhs in ipairs { 'gs', 'gr', 'gS', 'gR', 'gp', 'gb', 'gB', 'gw' } do
+        vim.keymap.set({ 'n', 'x' }, '<leader>' .. lhs, note, { desc = 'Git hunk key (not a git buffer)' })
+      end
+    end,
     opts = {
       signs = {
         add = { text = _G.config.icons.git.added },
@@ -88,13 +113,31 @@ return {
         '<leader>gd',
         function()
           -- Toggle: a second press closes the view again.
-          vim.cmd(require('diffview.lib').get_current_view() and 'DiffviewClose' or 'DiffviewOpen')
+          if require('diffview.lib').get_current_view() then
+            vim.cmd 'DiffviewClose'
+          else
+            in_repo(function()
+              vim.cmd.DiffviewOpen()
+            end)()
+          end
         end,
         desc = 'Changes / merge conflicts (diffview)',
       },
-      { '<leader>gh', '<cmd>DiffviewFileHistory %<cr>', desc = 'File history' },
+      {
+        '<leader>gh',
+        in_repo(function()
+          vim.cmd 'DiffviewFileHistory %'
+        end),
+        desc = 'File history',
+      },
       { '<leader>gh', ":'<,'>DiffviewFileHistory<cr>", mode = 'x', desc = 'Selection history' },
-      { '<leader>gH', '<cmd>DiffviewFileHistory<cr>', desc = 'Branch history' },
+      {
+        '<leader>gH',
+        in_repo(function()
+          vim.cmd.DiffviewFileHistory()
+        end),
+        desc = 'Branch history',
+      },
     },
     opts = {
       enhanced_diff_hl = true,
@@ -127,23 +170,23 @@ return {
       },
       {
         '<leader>gc',
-        function()
-          Snacks.picker.git_status()
-        end,
+        in_repo(function(root)
+          Snacks.picker.git_status { cwd = root }
+        end),
         desc = 'Changed files',
       },
       {
         '<leader>gl',
-        function()
-          Snacks.picker.git_log()
-        end,
+        in_repo(function(root)
+          Snacks.picker.git_log { cwd = root }
+        end),
         desc = 'Log',
       },
       {
         '<leader>go',
-        function()
+        in_repo(function()
           Snacks.gitbrowse()
-        end,
+        end),
         mode = { 'n', 'x' },
         desc = 'Open in browser',
       },
