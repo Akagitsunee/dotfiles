@@ -134,6 +134,12 @@ link-url = true
 # theme = Claude Dark
 theme = Catppuccin Mocha
 
+# Rounded corners for Neovim's islands_dark theme (JetBrains Islands look). It only
+# touches pixels in that theme's exact panel colours next to its frame colour, so
+# everything else renders unchanged. Delete these two lines to turn it off.
+custom-shader = shaders/islands.glsl
+custom-shader-animation = false
+
 # While Neovim runs, its theme sync writes the palette here (generated, not versioned).
 # Loaded after this file, so its colors win; "?" = optional, no error when it is absent.
 config-file = ?nvim-sync.conf
