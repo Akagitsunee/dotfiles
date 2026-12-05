@@ -51,33 +51,56 @@ autocmd('FileType', {
   end,
 })
 
--- JetBrains opens the project view next to the file, so `nvim some/file` does
--- too (`nvim .` already opens the explorer itself). Only for files in a git
--- repository: that leaves out git's commit message, Claude Code's and crontab's
--- temp files and sudoedit. Not in diff mode or narrow terminals either.
-autocmd('VimEnter', {
-  group = groups.ui,
+-- JetBrains opens the project view next to the first file, so this does too:
+-- once per session, for the first file shown, whether it came from the command
+-- line, the dashboard or a picker. Closing it with <leader>e afterwards sticks.
+-- Only for files in a git repository: that leaves out git's commit message,
+-- Claude Code's and crontab's temp files and sudoedit. Not in diff mode or
+-- narrow terminals either. `nvim .` opens the explorer on its own.
+local explorer_group = vim.api.nvim_create_augroup('ExplorerOnFirstFile', { clear = true })
+
+local function open_explorer_for_first_file()
+  local win = vim.api.nvim_get_current_win()
+  local buf = vim.api.nvim_win_get_buf(win)
+  local path = vim.api.nvim_buf_get_name(buf)
+  if #Snacks.picker.get { source = 'explorer' } > 0 then
+    vim.api.nvim_clear_autocmds { group = explorer_group } -- already open (`nvim .`)
+    return
+  end
+  if vim.api.nvim_win_get_config(win).relative ~= '' or vim.bo[buf].buftype ~= '' or path == '' then
+    return
+  end
+  if vim.o.diff or vim.o.columns < 120 or vim.fn.isdirectory(path) == 1 or path:find '/%.git/' then
+    return
+  end
+  local root = vim.fs.root(path, '.git')
+  if not root then
+    return
+  end
+  vim.api.nvim_clear_autocmds { group = explorer_group }
+  local picker = Snacks.explorer { cwd = root, focus = false }
+  -- The filter row only auto-hides on a focus change; this one never had focus.
+  if picker then
+    picker:toggle('input', { enable = false })
+  end
+end
+
+-- VimEnter covers files given on the command line (their BufWinEnter comes
+-- before the UI is ready); BufWinEnter covers files opened later.
+vim.api.nvim_create_autocmd('VimEnter', {
+  group = explorer_group,
   desc = 'Open the explorer next to a file given on the command line',
   callback = function()
-    local buf = vim.api.nvim_get_current_buf()
-    local path = vim.api.nvim_buf_get_name(buf)
-    if vim.fn.argc() == 0 or vim.o.diff or vim.o.columns < 120 or vim.bo[buf].buftype ~= '' or path == '' then
-      return
+    vim.schedule(open_explorer_for_first_file)
+  end,
+})
+vim.api.nvim_create_autocmd('BufWinEnter', {
+  group = explorer_group,
+  desc = 'Open the explorer next to the first file opened',
+  callback = function()
+    if vim.v.vim_did_enter == 1 then
+      vim.schedule(open_explorer_for_first_file)
     end
-    if vim.fn.isdirectory(path) == 1 or path:find '/%.git/' then
-      return
-    end
-    local root = vim.fs.root(path, '.git')
-    if not root then
-      return
-    end
-    vim.schedule(function()
-      local picker = Snacks.explorer { cwd = root, focus = false }
-      -- The filter row only auto-hides on a focus change; this one never had focus.
-      if picker then
-        picker:toggle('input', { enable = false })
-      end
-    end)
   end,
 })
 
