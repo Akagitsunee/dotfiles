@@ -96,53 +96,107 @@ end
 -- =============================================================================
 -- 🎯 LSP KEYMAPS
 -- =============================================================================
--- Set per buffer when a server attaches, so buffers without one keep Vim's own
--- gd/K. Nvim 0.12 already maps grr/gri/grn/gra/grt/gO, K and [d/]d.
+-- Global, each guarded by the LSP method it needs: a buffer without a server
+-- that supports it gets an info note instead of an error toast or, for the
+-- leader keys, Vim's change operator. These also replace Nvim 0.12's own
+-- grr/gri/grn/gra/grt/grx/gO, which raise errors there.
+local function lsp_note(method)
+  local ft = vim.bo.filetype ~= '' and vim.bo.filetype or 'this buffer'
+  local names = vim.tbl_map(function(c)
+    return c.name
+  end, vim.lsp.get_clients { bufnr = 0 })
+  local msg = #names == 0 and ('No language server for %s'):format(ft) or ('%s: no %s for %s'):format(table.concat(names, ', '), (method:gsub('^%w+/', '')), ft)
+  vim.notify(msg, vim.log.levels.INFO, { title = 'LSP' })
+end
+
+---@param method string LSP method the action needs
+---@param fallback? fun() Used instead of the note when no server supports it
+local function lsp_action(method, fn, fallback)
+  return function()
+    if #vim.lsp.get_clients { bufnr = 0, method = method } > 0 then
+      fn()
+    elseif fallback then
+      fallback()
+    else
+      lsp_note(method)
+    end
+  end
+end
+
+local function picker(name)
+  return function()
+    Snacks.picker[name]()
+  end
+end
+
+local function code_action()
+  -- vtsls lists a dozen refactors marked disabled; they cannot be applied.
+  vim.lsp.buf.code_action {
+    filter = function(action)
+      return not action.disabled
+    end,
+  }
+end
+
 local function organize_imports()
   vim.lsp.buf.code_action { context = { only = { 'source.organizeImports' }, diagnostics = {} }, apply = true }
 end
 
-vim.api.nvim_create_autocmd('LspAttach', {
-  group = vim.api.nvim_create_augroup('user.lsp.keymaps', { clear = true }),
-  desc = 'Buffer-local LSP keymaps',
-  callback = function(args)
-    local function map(mode, lhs, rhs, desc)
-      keymap(mode, lhs, rhs, desc_opts(desc, { buffer = args.buf }))
+-- K: a doc tool chosen by the ftplugin (:help in Vim script, zsh's run-help)
+-- wins, then hover, then :help for Lua (Neovim's API) and man pages for shell.
+local function hover()
+  local ft = vim.bo.filetype
+  if vim.api.nvim_get_option_value('keywordprg', { scope = 'local' }) ~= '' then
+    vim.cmd 'normal! K'
+  elseif #vim.lsp.get_clients { bufnr = 0, method = 'textDocument/hover' } > 0 then
+    vim.lsp.buf.hover()
+  elseif ft == 'lua' then
+    local word = vim.fn.expand '<cword>'
+    if not pcall(vim.cmd.help, word) then
+      vim.notify('No help for ' .. word, vim.log.levels.INFO)
     end
+  elseif ft == 'sh' or ft == 'bash' then
+    vim.cmd 'normal! K'
+  else
+    lsp_note 'textDocument/hover'
+  end
+end
+keymap('n', 'K', hover, desc_opts 'Hover documentation')
 
-    -- Navigation through Snacks pickers (a single result jumps straight there)
-    for _, item in ipairs {
-      { 'gd', 'lsp_definitions', 'Go to definition' },
-      { 'gy', 'lsp_type_definitions', 'Go to type definition' },
-      { '<leader>cu', 'lsp_references', 'Find usages' },
-      { '<leader>ci', 'lsp_implementations', 'Implementations' },
-      { '<leader>cs', 'lsp_symbols', 'Document symbols' },
-      { '<leader>cS', 'lsp_workspace_symbols', 'Workspace symbols' },
-      { '<leader>ch', 'lsp_incoming_calls', 'Incoming calls' },
-      { '<leader>cH', 'lsp_outgoing_calls', 'Outgoing calls' },
-    } do
-      map('n', item[1], function()
-        Snacks.picker[item[2]]()
-      end, item[3])
-    end
+-- { modes, keys, method, action, description, fallback }
+-- stylua: ignore
+local lsp_keys = {
+  -- Navigation through Snacks pickers (a single result jumps straight there)
+  { 'n', { 'gd' }, 'textDocument/definition', picker 'lsp_definitions', 'Go to definition', function() vim.cmd 'normal! gd' end },
+  { 'n', { 'gy' }, 'textDocument/typeDefinition', picker 'lsp_type_definitions', 'Go to type definition' },
+  { 'n', { '<leader>cu' }, 'textDocument/references', picker 'lsp_references', 'Find usages' },
+  { 'n', { '<leader>ci' }, 'textDocument/implementation', picker 'lsp_implementations', 'Implementations' },
+  { 'n', { '<leader>cs' }, 'textDocument/documentSymbol', picker 'lsp_symbols', 'Document symbols' },
+  { 'n', { '<leader>cS' }, 'workspace/symbol', picker 'lsp_workspace_symbols', 'Workspace symbols' },
+  { 'n', { '<leader>ch' }, 'textDocument/prepareCallHierarchy', picker 'lsp_incoming_calls', 'Incoming calls' },
+  { 'n', { '<leader>cH' }, 'textDocument/prepareCallHierarchy', picker 'lsp_outgoing_calls', 'Outgoing calls' },
+  -- Refactoring, with the JetBrains keys beside the leader ones (some terminals send Shift-F6 as F18)
+  { 'n', { '<S-F6>', '<F18>', '<leader>cr', 'grn' }, 'textDocument/rename', vim.lsp.buf.rename, 'Rename symbol' },
+  { { 'n', 'x' }, { '<M-CR>', '<leader>ca', 'gra' }, 'textDocument/codeAction', code_action, 'Code action' },
+  { 'n', { '<C-M-o>', '<leader>co' }, 'textDocument/codeAction', organize_imports, 'Organize imports' },
+  { 'n', { '<leader>cc', 'grx' }, 'textDocument/codeLens', vim.lsp.codelens.run, 'Run code lens' },
+  -- Nvim's defaults, kept on their own functions
+  { 'n', { 'grr' }, 'textDocument/references', vim.lsp.buf.references, 'References' },
+  { 'n', { 'gri' }, 'textDocument/implementation', vim.lsp.buf.implementation, 'Implementations' },
+  { 'n', { 'grt' }, 'textDocument/typeDefinition', vim.lsp.buf.type_definition, 'Type definition' },
+  { 'n', { 'gO' }, 'textDocument/documentSymbol', vim.lsp.buf.document_symbol, 'Document symbols (loclist)' },
+}
+for _, k in ipairs(lsp_keys) do
+  local action = lsp_action(k[3], k[4], k[6])
+  for _, lhs in ipairs(k[2]) do
+    keymap(k[1], lhs, action, desc_opts(k[5]))
+  end
+end
 
-    -- Refactoring, with the JetBrains keys beside the leader ones.
-    -- Some terminals send Shift-F6 as F18.
-    for _, lhs in ipairs { '<S-F6>', '<F18>', '<leader>cr' } do
-      map('n', lhs, vim.lsp.buf.rename, 'Rename symbol')
-    end
-    for _, lhs in ipairs { '<M-CR>', '<leader>ca' } do
-      map({ 'n', 'x' }, lhs, vim.lsp.buf.code_action, 'Code action')
-    end
-    for _, lhs in ipairs { '<C-M-o>', '<leader>co' } do
-      map('n', lhs, organize_imports, 'Organize imports')
-    end
-    map('n', '<leader>cR', function()
-      Snacks.rename.rename_file()
-    end, 'Rename file')
-    map('n', '<leader>cc', vim.lsp.codelens.run, 'Run code lens')
-  end,
-})
+-- Snacks renames the file and tells any attached server, so it needs none.
+keymap('n', '<leader>cR', function()
+  Snacks.rename.rename_file()
+end, desc_opts 'Rename file')
 
 -- Diagnostics also come from nvim-lint, so this one stays global.
 keymap('n', '<leader>cd', vim.diagnostic.open_float, desc_opts 'Line diagnostics')
