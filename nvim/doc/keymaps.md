@@ -49,6 +49,7 @@ horizontal split, <kbd>Esc</kbd> closes, <kbd>?</kbd> lists the picker keys.
 | `<leader>e` | Toggle the explorer (project view on the left) | Project (Cmd+1) |
 | `-` | Edit the current file's folder with oil (float) | |
 | `nvim .` | Opens the explorer on that folder | |
+| `nvim some/file` | Opens the file with the explorer beside it (files in a git repository, 120+ columns) | |
 
 The **explorer** is for looking around. Inside it: `l` or <kbd>Enter</kbd> opens, `h` closes a
 folder, `a` adds a file (end the name with `/` for a folder), `r` renames, `d` deletes, `c` copies,

@@ -51,6 +51,36 @@ autocmd('FileType', {
   end,
 })
 
+-- JetBrains opens the project view next to the file, so `nvim some/file` does
+-- too (`nvim .` already opens the explorer itself). Only for files in a git
+-- repository: that leaves out git's commit message, Claude Code's and crontab's
+-- temp files and sudoedit. Not in diff mode or narrow terminals either.
+autocmd('VimEnter', {
+  group = groups.ui,
+  desc = 'Open the explorer next to a file given on the command line',
+  callback = function()
+    local buf = vim.api.nvim_get_current_buf()
+    local path = vim.api.nvim_buf_get_name(buf)
+    if vim.fn.argc() == 0 or vim.o.diff or vim.o.columns < 120 or vim.bo[buf].buftype ~= '' or path == '' then
+      return
+    end
+    if vim.fn.isdirectory(path) == 1 or path:find '/%.git/' then
+      return
+    end
+    local root = vim.fs.root(path, '.git')
+    if not root then
+      return
+    end
+    vim.schedule(function()
+      local picker = Snacks.explorer { cwd = root, focus = false }
+      -- The filter row only auto-hides on a focus change; this one never had focus.
+      if picker then
+        picker:toggle('input', { enable = false })
+      end
+    end)
+  end,
+})
+
 -- Without this, :q in the last file window leaves the explorer sidebar alone
 -- on screen and a second :q is needed.
 autocmd('QuitPre', {
