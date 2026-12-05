@@ -16,7 +16,8 @@ press <kbd>Space</kbd> and wait: which-key lists every group.
 - `oil.nvim` to create, rename and move files by editing a directory as text
 - Git: `gitsigns.nvim` in the gutter, `diffview.nvim` for 3-way merges and history, lazygit
 - `grug-far.nvim` for project-wide find & replace
-- `nvim-dap` debugging, treesitter (`main` branch) highlighting, folds and text objects
+- `nvim-dap` debugging, `neotest` tests (Vitest, Jest, Go, JUnit), `overseer.nvim` tasks
+- treesitter (`main` branch) highlighting, folds and text objects
 - base46 (NvChad) themes, lualine and dropbar breadcrumbs, native ui2 messages
 - `render-markdown.nvim`: Markdown rendered in the buffer, Obsidian style
 
@@ -29,7 +30,7 @@ press <kbd>Space</kbd> and wait: which-key lists every group.
 ├── lua/config/        # bootstrap, options, keymaps, autocmds, globals, theme sync
 ├── lua/plugins/core/  # lsp, completion, treesitter, debugging
 ├── lua/plugins/editor/# navigation (pickers, explorer, flash), files (oil), git, editing, tmux
-├── lua/plugins/tools/ # formatting and linting, utilities
+├── lua/plugins/tools/ # formatting and linting, tests (neotest), tasks (overseer), utilities
 ├── lua/plugins/ui/    # colorscheme, statusline, notifications, markdown, which-key
 ├── lua/utils/toolchain/ # which runtimes exist, and which servers/tools that turns on
 ├── after/lsp/         # per-server settings
@@ -49,7 +50,7 @@ Optional. Each one turns features on when it is installed and nothing breaks wit
 |---|---|
 | Node.js + npm (`pnpm` for package.json tooling) | TS/JS/React, Vue, Svelte, Angular, HTML, CSS, JSON, YAML, Bash, Tailwind, GraphQL servers; ESLint/oxlint/Biome; prettierd/oxfmt; JS debugging |
 | Go | `gopls`, `goimports`, `gofumpt`, `golangci-lint`, Delve debugging |
-| A JDK 21+ (installer component `java`, Temurin 21) | Java through `nvim-jdtls`, Kotlin through `kotlin-lsp`, Java debugging and tests |
+| A JDK 21+ (installer component `java`, Temurin 21) and `python3` | Java through `nvim-jdtls`, Kotlin through `kotlin-lsp`, Java debugging and tests. Mason's `jdtls` launcher is a Python script. Java tests need `:NeotestJava setup` once per machine. |
 | `tree-sitter` CLI | building treesitter parsers |
 | `lazygit` | <kbd>Space</kbd> <kbd>g</kbd> <kbd>g</kbd> |
 
@@ -69,8 +70,9 @@ ln -s ~/dev/dotfiles/nvim ~/.config/nvim
 nvim
 ```
 
-On first start, `lazy.nvim` installs itself and the plugins, then Mason installs the servers and
-tools for the runtimes it finds.
+On first start, `lazy.nvim` installs itself and the plugins at the commits in `lazy-lock.json`,
+then Mason installs the servers and tools for the runtimes it finds, and treesitter builds its
+parsers. Each of the last two reports in one progress notification; failures still show.
 
 ## Useful commands
 
@@ -86,7 +88,10 @@ tools for the runtimes it finds.
 - Floating windows (pickers, Lazy, which-key, completion) always stay opaque. `:ToggleTransparency` makes only the editor background, statusline and winbar transparent.
 - Formatting prefers the project's own Prettier, ESLint or Biome config and falls back to `oxfmt` and `oxlint`.
 - The theme sync (`lua/config/theme_sync.lua`) only runs inside Ghostty or tmux with a UI attached. It writes untracked generated files (Ghostty `nvim-sync.conf`, tmux-powerline colors) and deletes them when the last Neovim exits.
-- Big or minified files open in Snacks big-file mode: no treesitter, LSP or folds.
+- Big or minified files open in Snacks big-file mode: no treesitter, LSP, folds, or formatting and linting on save.
+- A parser older than its queries keeps regex highlighting and warns once; `:TSUpdate` fixes it.
+- LSP and git keys work everywhere: without a capable server or outside a repository they show a note instead of an error.
+- On macOS, Ctrl+F2 (stop debugging) is taken by "Move focus to the menu bar"; use `<leader>dt` or turn that shortcut off in System Settings.
 - Pickers, the explorer and the terminal open at the git root of the current file; Neovim never changes its working directory on its own.
 - Ghostty sends <kbd>Cmd</kbd>+<kbd>Opt</kbd>+<kbd>L</kbd> as <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> (`ghostty/config`), so JetBrains' Reformat Code works inside tmux.
 

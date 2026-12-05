@@ -58,7 +58,7 @@ It will:
 - install or update `nvm` (cloned from GitHub, not Homebrew) and, if nvm has no Node yet, the current Node LTS (see [Node](#node) below)
 - install or update the required Oh My Zsh custom plugins
 - install the core CLI tools when missing: `rg`, `fd`, `eza`, `lazygit`, `uv`, `pnpm`, `tree-sitter` (brew, pacman, apt or dnf). Where the package manager has no usable package, it uses the official release instead: the uv and pnpm installers (with their shell-config edits turned off, since `.zshrc` already sets PATH) or the lazygit and tree-sitter GitHub release binaries in `~/.local/bin`. A tool that still fails only warns.
-- run nvim headless once after linking its config: `Lazy! install` (plugins at the `lazy-lock.json` commits) and `MasonToolsInstallSync`. A Mason tool that fails to install warns and the install carries on; nvim turns features off when their tool or runtime is missing.
+- run nvim headless once after linking its config: `Lazy! install` (plugins at the tracked `nvim/lazy-lock.json` commits), `MasonToolsInstallSync` (language servers and tools) and the treesitter parsers. Only blink's prebuilt libraries download on the first real start. A Mason tool that fails to install warns and the install carries on; nvim turns features off when their tool or runtime is missing.
 - on macOS with Homebrew, install `ghostty`, `starship`, `borders`, and the JetBrainsMono Nerd Font if missing
 - install or update tmux plugins in `~/.config/tmux/plugins`
 - sync the ShyFox theme into the Firefox profile and link `user.js` (see [Browser](#browser))
@@ -123,7 +123,7 @@ This repo only keeps personal config and custom files. Third-party dependencies 
 
 - [`nvim/`](nvim) -> `~/.config/nvim/`
 - `nvim` itself is auto-installed (as `neovim`) by `install.sh` if missing
-- everything Mason installs is a prebuilt binary or an npm package (Node comes from nvm), so no extra system prerequisite is installed for it
+- everything Mason installs is a prebuilt binary or an npm package (Node comes from nvm), except Java's `jdtls`, whose launcher needs `python3` (preinstalled on macOS with the Xcode Command Line Tools)
 - Go tooling is gated on `go`: `gopls`, `goimports`, `gofumpt`, `golangci-lint` and `delve` are only installed by Mason when `go` is on `$PATH`, so nvim works on a fresh machine without the Go SDK (see [`nvim/README.md`](nvim/README.md#requirements))
 - Go and Java support come from the opt-in `go` and `java` components (see [Installing only parts](#installing-only-parts))
 - `render-markdown.nvim` renders Markdown in the buffer, Obsidian-style (callouts, task states, tables, code blocks); the cursor line shows the raw text

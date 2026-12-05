@@ -2,7 +2,7 @@
 
 The leader key is <kbd>Space</kbd>. Press it and wait half a second: which-key shows every
 group, and each group lists its keys. <kbd>Space</kbd> <kbd>?</kbd> shows the keys that only
-exist in the current buffer, such as LSP and git keys.
+exist in the current buffer, such as the git hunk keys.
 
 In the tables, `<leader>ff` means <kbd>Space</kbd> <kbd>f</kbd> <kbd>f</kbd>, `<C-x>` means
 <kbd>Ctrl</kbd>+<kbd>x</kbd> and `<M-x>` means <kbd>Opt</kbd>+<kbd>x</kbd> (Option acts as Alt in
@@ -62,15 +62,17 @@ it in another to move. `:w` shows the changes and asks before it applies them. `
 
 ## Code
 
-These keys exist once a language server is attached to the buffer.
+These keys work where an attached language server supports them. Elsewhere they show a short
+note, such as "No language server for text", and change nothing. Nvim's own `grn`, `gra`,
+`grt`, `grx` and `gO` behave the same way.
 
 | Key | What it does | JetBrains |
 |---|---|---|
-| `gd` | Go to definition | Cmd+B |
+| `gd` | Go to definition (Vim's `gd` without a server) | Cmd+B |
 | `gy` | Go to type definition | Cmd+Shift+B |
 | `<leader>cu`, `grr` | Find usages | Alt+F7 |
 | `<leader>ci`, `gri` | Implementations | Cmd+Opt+B |
-| `K` | Documentation popup | F1 |
+| `K` | Documentation popup; `:help` in Vim script and Lua without a server, man pages in shell | F1 |
 | `<S-F6>`, `<leader>cr` | Rename symbol | Shift+F6 |
 | `<M-CR>`, `<leader>ca` | Code actions and quick fixes | Opt+Enter |
 | `<C-M-o>`, `<leader>co` | Organize imports | Ctrl+Opt+O |
@@ -117,7 +119,7 @@ These keys exist once a language server is attached to the buffer.
 | `<leader>gb` / `<leader>gB` | Blame the line / toggle inline blame | Annotate |
 | `ih` | Text object for a hunk, as in `vih` or `dih` | |
 
-In diffview, `q` closes it.
+In diffview, `q` closes it. Outside a git repository these keys show a note instead of an error.
 
 ## Debug, test, run
 
@@ -148,6 +150,8 @@ The debug view opens with a session and stays open after it ends, so the output 
 `<F9>` lists the configurations for the buffer: `.vscode/launch.json` entries, launch file, attach
 to a Node process, Chrome on the dev server (port from Angular, Vite or Next config), and Vitest or
 Jest when the project has them. Java adds one configuration per main class, Go the dap-go ones.
+Java tests need a one-time `:NeotestJava setup` per machine: it downloads the JUnit console
+launcher.
 On macOS, Ctrl+F2 is taken by "Move focus to the menu bar"; use `<leader>dt` or turn that
 shortcut off in System Settings > Keyboard > Keyboard Shortcuts.
 
@@ -182,5 +186,5 @@ shortcut off in System Settings > Keyboard > Keyboard Shortcuts.
 
 Language features turn on when their runtime is installed: Node.js for the web languages, Go for
 Go, a JDK for Java and Kotlin. Without the runtime, the keys above stay silent in those files and
-no error appears. Run `:checkhealth utils.toolchain` to see what is installed, what is turned off
+no error appears; the LSP keys say which server is missing. Run `:checkhealth utils.toolchain` to see what is installed, what is turned off
 and how to get it. The README lists what each runtime turns on.
