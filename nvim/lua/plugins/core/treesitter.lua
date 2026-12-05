@@ -51,10 +51,7 @@ local function attach(buf, lang)
       outdated[lang] = true
       local reason = tostring(err):match '[^\n]*'
       reason = reason:match '.*:%d+: (.*)' or reason -- drop the file:line prefixes
-      vim.notify(
-        ('Treesitter %s: %s\nUsing regex highlighting. Run :TSUpdate %s to fix it.'):format(lang, reason, lang),
-        vim.log.levels.WARN
-      )
+      vim.notify(('Treesitter %s: %s\nUsing regex highlighting. Run :TSUpdate %s to fix it.'):format(lang, reason, lang), vim.log.levels.WARN)
     end
     return
   end
@@ -94,7 +91,27 @@ local function ensure_parsers()
     return
   end
 
-  ts.install(missing, { summary = true }):await(vim.schedule_wrap(attach_loaded_buffers))
+  -- nvim-treesitter echoes two or three lines per parser (~150 on a fresh machine).
+  -- While this install runs, its info lines become one updating notification;
+  -- warnings and errors still print.
+  local Logger = require('nvim-treesitter.log').Logger
+  local info, done = Logger.info, 0
+  local function progress(msg)
+    vim.notify(msg, vim.log.levels.INFO, { id = 'treesitter_install', title = 'Treesitter' })
+  end
+  -- Query-only dependencies (ecma, jsx, ...) log "Language installed" too; count ours.
+  Logger.info = function(self, msg)
+    if msg == 'Language installed' and vim.list_contains(missing, (self.ctx or ''):match 'install/(.+)') then
+      done = done + 1
+      progress(('Installing parsers %d/%d'):format(done, #missing))
+    end
+  end
+  progress(('Installing %d parsers'):format(#missing))
+  ts.install(missing):await(vim.schedule_wrap(function()
+    Logger.info = info
+    progress(('Installed %d/%d parsers'):format(done, #missing))
+    attach_loaded_buffers()
+  end))
 end
 
 return {
