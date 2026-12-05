@@ -110,6 +110,8 @@ return {
                 'VimResized',
                 'Filetype',
                 'ModeChanged',
+                'RecordingEnter',
+                'RecordingLeave',
               },
             },
           },
@@ -148,6 +150,15 @@ return {
               },
             },
             lualine_x = {
+              -- cmdheight=0 hides Neovim's own macro and pending-key indicators.
+              {
+                function()
+                  local reg = vim.fn.reg_recording()
+                  return reg ~= '' and ('REC @' .. reg) or ''
+                end,
+                color = { fg = colors.error },
+              },
+              { '%S', color = { fg = colors.muted } },
               {
                 pretty_filename,
                 icon = _G.config.icons.ui.file,

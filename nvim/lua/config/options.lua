@@ -23,8 +23,11 @@ opt.linebreak = true -- when wrap is toggled on, break at word boundaries
 opt.showbreak = '↪ '
 opt.scrolloff = _G.config.layout.scroll_context
 opt.sidescrolloff = 8
-opt.cmdheight = 1 -- ui2 draws the cmdline in this row
+-- No empty row under the statusline: ui2 shows the cmdline only while typing
+-- and messages in its floating msg window.
+opt.cmdheight = 0
 opt.showmode = false -- the statusline shows the mode
+opt.showcmdloc = 'statusline' -- pending keys (2d, "a) show in lualine, not the hidden cmd row
 opt.showtabline = 0
 opt.laststatus = 3 -- one global statusline
 opt.listchars = { tab = '→ ', trail = '·', nbsp = '␣', extends = '▶', precedes = '◀' }
