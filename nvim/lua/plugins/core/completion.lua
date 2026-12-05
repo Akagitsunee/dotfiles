@@ -19,7 +19,9 @@ return {
     'saghen/blink.cmp',
     -- Release tags ship the prebuilt fuzzy matcher (no cargo) and skip the v2 rewrite.
     version = '1.*',
-    event = { 'InsertEnter', 'CmdlineEnter' },
+    -- CursorHold: load while the user is idle, so the first keystroke in insert
+    -- mode does not pay the ~25 ms load.
+    event = { 'InsertEnter', 'CmdlineEnter', 'CursorHold' },
     -- Snippets use Neovim's built-in engine; blink loads friendly-snippets by itself.
     dependencies = { 'rafamadriz/friendly-snippets' },
 
@@ -123,7 +125,7 @@ return {
   {
     'saghen/blink.pairs',
     version = '*',
-    event = 'InsertEnter',
+    event = { 'InsertEnter', 'CursorHold' },
     dependencies = {
       -- blink.lib has no releases; pin the commit blink.pairs v0.7.x was tested with,
       -- because an unpinned blink.lib once broke startup.

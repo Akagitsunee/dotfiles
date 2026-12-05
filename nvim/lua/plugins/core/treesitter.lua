@@ -57,6 +57,14 @@ local function attach(buf, lang)
   end
   if not indent_disabled[vim.bo[buf].filetype] then
     vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+    -- Parse the indent query (~10 ms) while idle instead of on the first o / <CR>.
+    vim.api.nvim_create_autocmd('CursorHold', {
+      buffer = buf,
+      once = true,
+      callback = function()
+        vim.treesitter.query.get(lang, 'indents')
+      end,
+    })
   end
 end
 
