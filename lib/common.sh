@@ -27,6 +27,7 @@ LINKS=(
   "terminal|$CONFIG_DIR/aerospace|aerospace"
   "terminal|$CONFIG_DIR/ghostty|ghostty"
   "terminal|$CONFIG_DIR/wezterm|wezterm"
+  "terminal|${CLAUDE_CONFIG_DIR:-$HOME/.claude}/themes/islands-dark.json|claude/themes/islands-dark.json"
 )
 
 SELECTED=()
