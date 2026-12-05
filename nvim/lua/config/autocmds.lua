@@ -229,4 +229,28 @@ vim.diagnostic.config {
   update_in_insert = false,
 }
 
+-- JetBrains-style file tabs (utils/tabs.lua) along the top of every file window.
+local tabs_group = vim.api.nvim_create_augroup('EditorTabs', { clear = true })
+vim.api.nvim_create_autocmd({ 'BufWinEnter', 'FileType' }, {
+  group = tabs_group,
+  desc = 'Show the file tabs on file windows only',
+  callback = function()
+    local win = vim.api.nvim_get_current_win()
+    if vim.api.nvim_win_get_config(win).relative ~= '' then
+      return
+    end
+    local is_file = vim.bo.buftype == '' and vim.bo.filetype ~= 'snacks_dashboard'
+    vim.wo[win].winbar = is_file and "%{%v:lua.require'utils.tabs'.render()%}" or ''
+  end,
+})
+vim.api.nvim_create_autocmd({ 'BufAdd', 'BufDelete', 'BufModifiedSet' }, {
+  group = tabs_group,
+  desc = 'Redraw the file tabs when buffers come, go or change',
+  callback = function()
+    vim.schedule(function()
+      vim.cmd.redrawstatus { bang = true }
+    end)
+  end,
+})
+
 -- vim: ts=2 sts=2 sw=2 et

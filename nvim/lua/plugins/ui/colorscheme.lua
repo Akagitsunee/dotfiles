@@ -171,6 +171,16 @@ local function apply_ui_highlights()
     IslandsPanel = { fg = colors.fg, bg = transparent and 'NONE' or colors.panel },
     IslandsGap = { bg = 'NONE' },
     IslandsTitleBar = { fg = colors.fg, bg = 'NONE', bold = true },
+    IslandsTitleBarMuted = { fg = colors.muted, bg = 'NONE' },
+    -- File tabs (utils/tabs.lua): the current one is a pill.
+    IslandsTab = { fg = colors.muted, bg = transparent and 'NONE' or colors.bg },
+    IslandsTabActive = { fg = colors.fg, bg = colors.selection, bold = true },
+    IslandsTabClose = { fg = colors.muted, bg = colors.selection },
+    IslandsTabCap = { fg = colors.selection, bg = transparent and 'NONE' or colors.bg },
+    -- Breadcrumbs in the statusline
+    IslandsCrumb = { fg = colors.muted, bg = 'NONE' },
+    IslandsCrumbFile = { fg = colors.fg, bg = 'NONE' },
+    IslandsCrumbSep = { fg = colors.line_number, bg = 'NONE' },
     TabLineFill = { bg = 'NONE' },
     IslandsTitle = { fg = colors.fg, bg = transparent and 'NONE' or colors.panel, bold = true },
     SnacksPickerTree = { fg = colors.surface },
@@ -240,6 +250,12 @@ local function apply_ui_highlights()
     highlights['SnacksNotifier' .. level] = { fg = colors.fg, bg = float_bg }
   end
   highlights.SnacksNotifierHistory = { fg = colors.fg, bg = float_bg }
+
+  -- Project badges in the title bar (utils/titlebar.lua): a rounded square with a letter.
+  for i, colour in ipairs { colors.primary, colors.success, colors.warning, colors.secondary, colors.info, colors.error } do
+    highlights['IslandsBadge' .. i] = { fg = '#FFFFFF', bg = colour, bold = true }
+    highlights['IslandsBadge' .. i .. 'Cap'] = { fg = colour, bg = 'NONE' }
+  end
 
   for group, value in pairs(highlights) do
     set_hl(group, value)

@@ -28,11 +28,11 @@ opt.sidescrolloff = 8
 opt.cmdheight = 0
 opt.showmode = false -- the statusline shows the mode
 opt.showcmdloc = 'statusline' -- pending keys (2d, "a) show in lualine, not the hidden cmd row
--- A one-row title bar in the frame colour (project name), like the JetBrains
--- title bar. It also gives the panels below a top edge to round off
+-- A one-row title bar on the glass (project badge, name, branch), like the
+-- JetBrains title bar. It also gives the panels below a top edge to round off
 -- (ghostty/shaders/islands.glsl).
 opt.showtabline = 2
-opt.tabline = "%#IslandsTitleBar#  %{fnamemodify(getcwd(), ':t')}"
+opt.tabline = "%!v:lua.require'utils.titlebar'.render()"
 opt.laststatus = 3 -- one global statusline
 opt.listchars = { tab = '→ ', trail = '·', nbsp = '␣', extends = '▶', precedes = '◀' }
 -- Editor windows carry the editor colour; Normal itself has none, so the gaps

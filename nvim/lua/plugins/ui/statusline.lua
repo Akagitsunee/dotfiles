@@ -1,5 +1,5 @@
 -- ============================================================================
--- Bars: lualine statusline at the bottom, dropbar breadcrumbs at the top
+-- Bars: lualine statusline with breadcrumbs (dropbar's symbol sources)
 -- ============================================================================
 return {
   {
@@ -42,6 +42,51 @@ return {
         end
 
         return table.concat(parts, '/')
+      end
+
+      -- JetBrains-style breadcrumbs: project › folders › file › symbol › symbol.
+      -- Symbols come from dropbar's sources (LSP, else treesitter, markdown
+      -- headings for markdown); the path drops leading folders when it is long.
+      local function breadcrumbs()
+        local win = vim.api.nvim_get_current_win()
+        local buf = vim.api.nvim_win_get_buf(win)
+        local path = vim.api.nvim_buf_get_name(buf)
+        if vim.bo[buf].buftype ~= '' or path == '' then
+          return ''
+        end
+        local root = vim.fs.root(buf, '.git') or vim.uv.cwd() or ''
+        local rel = vim.fs.relpath(root, path) or vim.fn.fnamemodify(path, ':~:.')
+        local crumbs = vim.split(rel, '/', { plain = true })
+        table.insert(crumbs, 1, vim.fs.basename(root))
+        while #crumbs > 3 and vim.fn.strdisplaywidth(table.concat(crumbs, ' › ')) > vim.o.columns * 0.35 do
+          table.remove(crumbs, 2)
+          crumbs[2] = crumbs[2] == '…' and crumbs[2] or '…'
+        end
+
+        local esc = function(s)
+          return (s:gsub('%%', '%%%%'))
+        end
+        local sep = '%#IslandsCrumbSep# › '
+        local parts = {}
+        for i, crumb in ipairs(crumbs) do
+          parts[#parts + 1] = (i == #crumbs and '%#IslandsCrumbFile#' or '%#IslandsCrumb#') .. esc(crumb)
+        end
+
+        local ok, sources = pcall(require, 'dropbar.sources')
+        if ok then
+          local cursor = vim.api.nvim_win_get_cursor(win)
+          local names = vim.bo[buf].filetype == 'markdown' and { 'markdown' } or { 'lsp', 'treesitter' }
+          for _, name in ipairs(names) do
+            local got, symbols = pcall(sources[name].get_symbols, buf, win, cursor)
+            if got and #symbols > 0 then
+              for _, symbol in ipairs(vim.list_slice(symbols, math.max(1, #symbols - 2))) do
+                parts[#parts + 1] = '%#' .. (symbol.icon_hl or 'IslandsCrumb') .. '#' .. esc(symbol.icon or '') .. '%#IslandsCrumb#' .. esc(symbol.name)
+              end
+              break
+            end
+          end
+        end
+        return table.concat(parts, sep)
       end
 
       local function pretty_filename()
@@ -112,6 +157,8 @@ return {
                 'ModeChanged',
                 'RecordingEnter',
                 'RecordingLeave',
+                'CursorHold', -- breadcrumbs follow the cursor once it rests
+                'LspAttach',
               },
             },
           },
@@ -126,7 +173,6 @@ return {
               },
             },
             lualine_b = {
-              { 'branch', icon = _G.config.icons.git.branch, cond = wide(90) },
               {
                 'diff',
                 cond = wide(120),
@@ -138,6 +184,7 @@ return {
               },
             },
             lualine_c = {
+              { breadcrumbs, padding = { left = 1, right = 1 } },
               {
                 'diagnostics',
                 sources = { 'nvim_diagnostic' },
@@ -159,11 +206,6 @@ return {
                 color = { fg = colors.error },
               },
               { '%S', color = { fg = colors.muted } },
-              {
-                pretty_filename,
-                icon = _G.config.icons.ui.file,
-                color = { fg = colors.fg },
-              },
             },
             lualine_y = {
               {
@@ -222,21 +264,13 @@ return {
     end,
   },
 
-  -- Breadcrumbs in the winbar (path › symbol › symbol), clickable, with a
-  -- fuzzy picker. Fed by LSP document symbols, else treesitter, else markdown headings.
+  -- Symbol sources for the breadcrumbs above (LSP document symbols, else
+  -- treesitter, markdown headings). Its own winbar is off: the editor's winbar
+  -- holds the file tabs (utils/tabs.lua).
   {
     'Bekaboo/dropbar.nvim',
     lazy = false, -- dropbar defers its own setup (plugin/dropbar.lua)
-    opts = {},
-    keys = {
-      {
-        '<leader>;',
-        function()
-          require('dropbar.api').pick()
-        end,
-        desc = 'Pick breadcrumb',
-      },
-    },
+    opts = { bar = { enable = false } },
   },
 }
 

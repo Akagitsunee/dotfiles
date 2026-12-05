@@ -179,7 +179,6 @@ shortcut off in System Settings > Keyboard > Keyboard Shortcuts.
 | `<leader>uh` / `<leader>ud` | Inlay hints / inline diagnostics |
 | `<leader>uf` / `<leader>uF` | Format on save, everywhere / this buffer |
 | `<leader>un` / `<leader>uN` | Notification history / dismiss notifications |
-| `<leader>;` | Pick from the breadcrumbs |
 | `<leader>ll` / `<leader>lm` | Lazy (plugins) / Mason (servers and tools) |
 
 ## When a feature does nothing
