@@ -128,7 +128,6 @@ local function apply_base46_theme(theme, opts)
     persist_base46_theme(theme)
   end
   _G.refresh_theme_ui()
-  require('config.theme_sync').request_sync()
   if opts.notify then
     vim.notify('Theme switched to ' .. theme, vim.log.levels.INFO, { title = 'base46' })
   end
@@ -143,16 +142,13 @@ local function apply_ui_highlights()
   local panel_bg = colors.popup
   local float_bg = colors.popup
   local surface_bg = colors.surface
+  -- Islands: solid panels (editor, project view) on a darker frame (title bar,
+  -- status bar, the gaps between windows).
+  local split_frame_bg = transparent and 'NONE' or colors.frame
 
-  -- Islands: the panels (editor, project view) are solid, everything between
-  -- them is the terminal's own background, which Ghostty draws frosted
-  -- (background-opacity + blur; theme_sync tints it with the frame colour).
-  -- So Normal has no background and editor windows get theirs from
-  -- IslandsEditor through 'winhighlight' (config/options.lua).
   local highlights = {
-    Normal = { fg = colors.fg, bg = 'NONE' },
     IslandsEditor = { fg = colors.fg, bg = transparent and 'NONE' or colors.bg },
-    -- The sticky context is a float over the editor; it takes the editor colour, not glass.
+    -- The sticky context is a float over the editor; it takes the editor colour.
     TreesitterContext = { bg = transparent and 'NONE' or colors.bg },
     TreesitterContextLineNumber = { fg = colors.line_number, bg = transparent and 'NONE' or colors.bg },
     NormalFloat = { bg = float_bg, fg = colors.fg },
@@ -161,28 +157,28 @@ local function apply_ui_highlights()
     -- The winbar is the tab strip, part of the editor island.
     WinBar = { bg = transparent and 'NONE' or colors.bg, fg = colors.muted },
     WinBarNC = { bg = transparent and 'NONE' or colors.bg, fg = colors.line_number },
-    -- Splits are a one-column gap of glass (fillchars vert/horiz are blank).
-    WinSeparator = { fg = colors.subtle, bg = 'NONE' },
-    StatusLine = { fg = colors.muted, bg = 'NONE' },
-    StatusLineNC = { fg = colors.line_number, bg = 'NONE' },
+    -- Splits are a one-column gap in the frame colour (fillchars vert/horiz are blank).
+    WinSeparator = transparent and { fg = colors.subtle, bg = 'NONE' } or { fg = colors.frame, bg = colors.frame },
+    StatusLine = { fg = colors.muted, bg = split_frame_bg },
+    StatusLineNC = { fg = colors.line_number, bg = split_frame_bg },
 
-    -- Project view (snacks explorer): a solid panel on the glass.
-    IslandsFrame = { bg = 'NONE' },
+    -- Project view (snacks explorer): a solid panel on the frame.
+    IslandsFrame = { bg = split_frame_bg },
     IslandsPanel = { fg = colors.fg, bg = transparent and 'NONE' or colors.panel },
-    IslandsGap = { bg = 'NONE' },
-    IslandsTitleBar = { fg = colors.fg, bg = 'NONE', bold = true },
-    IslandsTitleBarMuted = { fg = colors.muted, bg = 'NONE' },
+    IslandsGap = { bg = split_frame_bg },
+    IslandsTitleBar = { fg = colors.fg, bg = split_frame_bg, bold = true },
+    IslandsTitleBarMuted = { fg = colors.muted, bg = split_frame_bg },
     -- File tabs (utils/tabs.lua): the current one is a pill.
     IslandsTab = { fg = colors.muted, bg = transparent and 'NONE' or colors.bg },
     IslandsTabActive = { fg = colors.fg, bg = colors.selection, bold = true },
     IslandsTabClose = { fg = colors.muted, bg = colors.selection },
     IslandsTabCap = { fg = colors.selection, bg = transparent and 'NONE' or colors.bg },
     -- Breadcrumbs in the statusline
-    IslandsCrumb = { fg = colors.muted, bg = 'NONE' },
-    IslandsCrumbFile = { fg = colors.fg, bg = 'NONE' },
-    IslandsCrumbSep = { fg = colors.line_number, bg = 'NONE' },
+    IslandsCrumb = { fg = colors.muted, bg = split_frame_bg },
+    IslandsCrumbFile = { fg = colors.fg, bg = split_frame_bg },
+    IslandsCrumbSep = { fg = colors.line_number, bg = split_frame_bg },
     SnacksPickerChevron = { fg = colors.muted },
-    TabLineFill = { bg = 'NONE' },
+    TabLineFill = { bg = split_frame_bg },
     IslandsTitle = { fg = colors.fg, bg = transparent and 'NONE' or colors.panel, bold = true },
     SnacksPickerTree = { fg = colors.surface },
     SnacksPickerPathHidden = { fg = colors.muted },
@@ -255,7 +251,7 @@ local function apply_ui_highlights()
   -- Project badges in the title bar (utils/titlebar.lua): a rounded square with a letter.
   for i, colour in ipairs { colors.primary, colors.success, colors.warning, colors.secondary, colors.info, colors.error } do
     highlights['IslandsBadge' .. i] = { fg = '#FFFFFF', bg = colour, bold = true }
-    highlights['IslandsBadge' .. i .. 'Cap'] = { fg = colour, bg = 'NONE' }
+    highlights['IslandsBadge' .. i .. 'Cap'] = { fg = colour, bg = split_frame_bg }
   end
 
   for group, value in pairs(highlights) do
@@ -431,7 +427,6 @@ return {
           if not _G.config.theme.transparent_background then
             apply_ui_highlights()
           end
-          require('config.theme_sync').request_sync()
         end,
       })
 
@@ -440,7 +435,6 @@ return {
       else
         refresh_theme_ui()
       end
-      require('config.theme_sync').setup()
     end,
   },
 }

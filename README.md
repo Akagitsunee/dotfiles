@@ -113,7 +113,7 @@ This repo only keeps personal config and custom files. Third-party dependencies 
 ### Terminal and prompt
 
 - [`ghostty/`](ghostty) -> `~/.config/ghostty/` — the terminal actually in use; `install.sh` installs it via Homebrew cask on macOS if missing
-- nvim's theme sync mirrors the editor palette into the terminal while nvim runs. It only writes generated, git-ignored files that the tracked configs include: `ghostty/nvim-sync.conf` (an optional `config-file` in `ghostty/config`, applied when Ghostty reloads its config) and `~/.config/tmux/powerline_colors.sh` (read by the `dynamic_bubble` tmux-powerline theme). The last nvim to exit deletes them.
+- Colours: one palette, JetBrains' Islands Dark, everywhere. Ghostty uses [`ghostty/themes/Islands Dark`](ghostty/themes/Islands%20Dark), the tmux bar follows Ghostty's palette, nvim defaults to its `islands_dark` theme, and Claude Code gets [`claude/themes/islands-dark.json`](claude/themes/islands-dark.json) (linked into `${CLAUDE_CONFIG_DIR:-~/.claude}/themes/`; pick it with `/theme`).
 - [`starship/starship.toml`](starship/starship.toml) -> `~/.config/starship.toml` — auto-installed via Homebrew on macOS if missing
 - [`wezterm/`](wezterm) -> `~/.config/wezterm/`
 - [`wezterm/wezterm.lua`](wezterm/wezterm.lua) -> `~/.wezterm.lua`

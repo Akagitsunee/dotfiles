@@ -64,11 +64,6 @@ window-padding-x = 0
 window-padding-y = 0
 window-padding-balance = true
 
-# Background opacity: frosted glass. Only cells on the terminal's own background
-# are see-through; cells with a colour of their own stay solid. Neovim uses this
-# for the islands look: solid panels, frosted gaps between them.
-background-opacity = 0.85
-background-blur = 24
 
 # Treat Option as Alt so Alt+key reaches tmux and nvim (U.S. layout: no special characters lost)
 macos-option-as-alt = true
@@ -134,17 +129,14 @@ link-url = true
 # theme = light:Catppuccin Latte,dark:Catppuccin Mocha  # Auto-switch
 # theme = Kanagawa Wave
 # theme = Claude Dark
-theme = Catppuccin Mocha
+# Islands Dark lives in themes/ (JetBrains colours, matches nvim and Claude Code)
+theme = Islands Dark
 
 # Rounded corners for Neovim's islands_dark theme (JetBrains Islands look). It only
-# touches pixels in that theme's exact panel colours next to its frame colour, so
-# everything else renders unchanged. Delete these two lines to turn it off.
+# touches pixels in that theme's exact panel colours where they meet its frame
+# colour, so everything else renders unchanged. Delete these two lines to turn it off.
 custom-shader = shaders/islands.glsl
 custom-shader-animation = false
-
-# While Neovim runs, its theme sync writes the palette here (generated, not versioned).
-# Loaded after this file, so its colors win; "?" = optional, no error when it is absent.
-config-file = ?nvim-sync.conf
 
 # ============================================================================
 # PERFORMANCE

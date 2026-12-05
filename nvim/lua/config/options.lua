@@ -28,17 +28,13 @@ opt.sidescrolloff = 8
 opt.cmdheight = 0
 opt.showmode = false -- the statusline shows the mode
 opt.showcmdloc = 'statusline' -- pending keys (2d, "a) show in lualine, not the hidden cmd row
--- A one-row title bar on the glass (project badge, name, branch), like the
+-- A one-row title bar on the frame (project badge, name, branch), like the
 -- JetBrains title bar. It also gives the panels below a top edge to round off
 -- (ghostty/shaders/islands.glsl).
 opt.showtabline = 2
 opt.tabline = "%!v:lua.require'utils.titlebar'.render()"
 opt.laststatus = 3 -- one global statusline
 opt.listchars = { tab = '→ ', trail = '·', nbsp = '␣', extends = '▶', precedes = '◀' }
--- Editor windows carry the editor colour; Normal itself has none, so the gaps
--- between windows show the terminal background (frosted glass in Ghostty).
--- Plugin windows set their own 'winhighlight'.
-opt.winhighlight = 'Normal:IslandsEditor,NormalNC:IslandsEditor'
 opt.fillchars:append {
   stl = ' ',
   stlnc = ' ',

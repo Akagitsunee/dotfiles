@@ -1,7 +1,7 @@
 -- ============================================================================
 -- Title bar (tabline), JetBrains style
 -- ============================================================================
--- A coloured project badge, the project name and the git branch on the glass
+-- A coloured project badge, the project name and the git branch on the frame
 -- row above the panels. Colours in plugins/ui/colorscheme.lua.
 local M = {}
 

@@ -8,8 +8,8 @@
 -- Surfaces, darkest first (checked against a running IntelliJ):
 --   #191A1C  tool windows such as the project view
 --   #1E1F22  editor
---   #26282C  main window behind the islands, status bar, caret row; with the
---            frosted frame this is Ghostty's background tint, not a cell colour
+--   #131416  frame behind the islands: title bar, status bar, gaps between panels
+--   #26282C  caret row, subtle fills
 --   #2B2D30  popups and inline surfaces (code blocks, breadcrumb hover)
 --   #393B40  borders, folded text, inlay hints
 local M = {}
@@ -29,7 +29,7 @@ M.base_30 = {
   red = '#F75464',
   baby_pink = '#FA6675',
   pink = '#C77DBB',
-  line = '#26282C', -- splits: a gap in the main window colour, not a drawn line
+  line = '#131416', -- splits: a gap in the main window colour, not a drawn line
   green = '#6AAB73',
   vibrant_green = '#73BD79',
   nord_blue = '#3871E1',
@@ -41,7 +41,7 @@ M.base_30 = {
   teal = '#2FBAA3',
   orange = '#CF8E6D',
   cyan = '#2AACB8',
-  statusline_bg = '#26282C', -- main window colour: status bar and the gaps between islands
+  statusline_bg = '#131416', -- main window colour: status bar and the gaps between islands
   lightbg = '#33353B',
   pmenu_bg = '#2A4371',
   folder_bg = '#9FA2A8',

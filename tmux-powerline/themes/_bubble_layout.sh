@@ -1,5 +1,5 @@
 # shellcheck shell=bash disable=SC2034,SC2128,SC1143
-# Shared layout for bubble + dynamic_bubble. The themes only set the colors, then source this.
+# Shared layout for the bubble and terminal themes. The themes only set the colors, then source this.
 # Needs: thm_bg thm_fg thm_gray color1 spotify_black
 # Optional: thm_outside, the colour around the tab bubbles (default: thm_bg). "default" = the
 # terminal background, so the rounded ends sit on the bar with no box behind them.
