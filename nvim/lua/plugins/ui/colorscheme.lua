@@ -181,6 +181,7 @@ local function apply_ui_highlights()
     IslandsCrumb = { fg = colors.muted, bg = 'NONE' },
     IslandsCrumbFile = { fg = colors.fg, bg = 'NONE' },
     IslandsCrumbSep = { fg = colors.line_number, bg = 'NONE' },
+    SnacksPickerChevron = { fg = colors.muted },
     TabLineFill = { bg = 'NONE' },
     IslandsTitle = { fg = colors.fg, bg = transparent and 'NONE' or colors.panel, bold = true },
     SnacksPickerTree = { fg = colors.surface },

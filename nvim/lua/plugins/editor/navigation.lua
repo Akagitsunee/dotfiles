@@ -25,8 +25,11 @@ return {
         enabled = true, -- also takes over vim.ui.select (code actions, ...)
         -- Popups float over the editor without dimming it, as in JetBrains.
         layout = { layout = { backdrop = false } },
-        -- Indentation without guide lines, as in the JetBrains project view.
-        icons = { tree = { vertical = '  ', middle = '  ', last = '  ' } },
+        -- Indentation without guide lines and outline folders, as in the JetBrains project view.
+        icons = {
+          tree = { vertical = '  ', middle = '  ', last = '  ' },
+          files = { dir = '󰉖 ', dir_open = '󰷏 ' },
+        },
         layouts = {
           -- JetBrains Islands project view: a darker panel set off from the window
           -- by background alone, with no drawn border. Its "border" is blank cells:
@@ -64,6 +67,20 @@ return {
           explorer = {
             hidden = true,
             title = 'Project',
+            -- A › / ⌄ chevron before folders; files get the same space, so all
+            -- icons line up, like the JetBrains project view.
+            format = function(item, picker)
+              local ret = Snacks.picker.format.file(item, picker)
+              local chevron = item.dir and { item.open and ' ' or ' ', 'SnacksPickerChevron' } or { '  ' }
+              local after_tree = 1
+              for i, chunk in ipairs(ret) do
+                if chunk[2] == 'SnacksPickerTree' then
+                  after_tree = i + 1
+                end
+              end
+              table.insert(ret, after_tree, chevron)
+              return ret
+            end,
             layout = { preset = 'islands_sidebar', preview = false, auto_hide = { 'input' } },
             -- snacks ignores win.list.wo.winhighlight and restores the list window's
             -- options from the layout's saved copy on every update, so recolour
