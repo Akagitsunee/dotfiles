@@ -509,12 +509,14 @@ install_nvim() {
   bootstrap_nvim
 }
 
-# Installs plugins (at lazy-lock.json's commits) and Mason tools headless, so the
-# first real start has nothing left to download. A tool that fails only warns:
-# nvim switches features off when their tool or runtime is missing.
+# Installs plugins (at lazy-lock.json's commits), Mason servers and tools, and
+# treesitter parsers headless, so the first real start only fetches blink's
+# prebuilt libraries. A tool that fails only warns: nvim switches features off
+# when their tool or runtime is missing.
 bootstrap_nvim() {
   local mason_sync="local p = require('lazy.core.config').plugins['mason-tool-installer.nvim']
-if p then require('lazy').load({ plugins = { p.name } }) vim.cmd('MasonToolsInstallSync') end"
+if p then require('lazy').load({ plugins = { p.name } }) vim.cmd('MasonToolsInstallSync') end
+vim.wait(600000, function() return not vim.g.treesitter_installing end, 200)"
 
   if ! has nvim; then
     warn "Skipped nvim plugin install: nvim not found"

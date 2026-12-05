@@ -107,7 +107,9 @@ local function ensure_parsers()
     end
   end
   progress(('Installing %d parsers'):format(#missing))
+  vim.g.treesitter_installing = true -- install.sh's headless bootstrap waits for it
   ts.install(missing):await(vim.schedule_wrap(function()
+    vim.g.treesitter_installing = false
     Logger.info = info
     progress(('Installed %d/%d parsers'):format(done, #missing))
     attach_loaded_buffers()
