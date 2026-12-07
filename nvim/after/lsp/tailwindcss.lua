@@ -1,5 +1,3 @@
--- Tailwind CSS. lspconfig falls back to the git root, which starts the server
--- in every repository; attach only where Tailwind is actually used.
 local config_files = {
   ['tailwind.config.js'] = true,
   ['tailwind.config.cjs'] = true,
@@ -17,8 +15,6 @@ local function file_matches(path, pattern)
   return text:find(pattern) ~= nil
 end
 
--- A tailwind config, a package.json that depends on it, or (v4) a CSS file
--- that imports it.
 local function uses_tailwind(name, dir)
   if config_files[name] then
     return true

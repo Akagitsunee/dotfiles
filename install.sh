@@ -20,8 +20,6 @@ NVM_DIR="${NVM_DIR:-$DATA_DIR/nvm}"
 PNPM_HOME="${PNPM_HOME:-$DATA_DIR/pnpm}"
 APT_UPDATED=0
 
-# Tools installed from upstream releases land here. Put them on PATH now so the
-# checks below and nvim's post-install step find them in this same run.
 export PATH="$HOME/.local/bin:$PNPM_HOME/bin:$PATH"
 
 OH_MY_ZSH_PLUGIN_REPOS=(
@@ -42,8 +40,6 @@ TMUX_PLUGIN_REPOS=(
 )
 
 # Format: "component command brew_package pacman_package apt_package dnf_package"
-# "-" means that package manager has no usable package: install_from_upstream
-# fetches the official release instead (and warns if it has no recipe).
 CLI_TOOL_PACKAGES=(
   "core rg ripgrep ripgrep ripgrep ripgrep"
   "core fd fd fd fd-find fd-find"
@@ -51,8 +47,7 @@ CLI_TOOL_PACKAGES=(
   "core lazygit lazygit lazygit lazygit lazygit"
   "core uv uv uv - uv"
   "core pnpm pnpm pnpm - -"
-  # nvim-treesitter's `main` branch shells out to tree-sitter-cli >= 0.26.1 to
-  # build parsers; Debian/Ubuntu ship an older one and Fedora none.
+  # nvim-treesitter requires tree-sitter-cli >= 0.26.1 (see its README).
   "core tree-sitter tree-sitter-cli tree-sitter-cli - -"
   "zsh zoxide zoxide zoxide zoxide zoxide"
   "zsh bat bat bat bat bat"
@@ -218,8 +213,6 @@ ensure_compat_command() {
   link_target "$(command -v "$fallback_name")" "$HOME/.local/bin/$command_name"
 }
 
-# Prints the field for the detected package manager from "brew pacman apt dnf"
-# arguments, or "-" when there is none.
 pick_package() {
   case "$PACKAGE_MANAGER" in
     brew) printf '%s\n' "$1" ;;
@@ -246,13 +239,10 @@ pkg_install() {
   esac
 }
 
-# Latest release tag, read from GitHub's /releases/latest redirect (no API token or rate limit).
 github_latest_tag() {
   curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$1/releases/latest" | sed 's#.*/tag/##'
 }
 
-# Downloads to a temp file and moves it into ~/.local/bin, so a failed download
-# never leaves a broken binary behind.
 install_binary() {
   local name="$1" tmp="$2"
 
@@ -300,8 +290,6 @@ install_tree_sitter_release() {
   fi
 }
 
-# Official installers for tools some package managers lack. uv and pnpm get
-# their own installers with shell-config edits turned off (.zshrc already sets PATH).
 install_from_upstream() {
   has curl || return 1
   case "$1" in
@@ -333,7 +321,6 @@ ensure_cli_tools() {
 
   if [ "${#packages[@]}" -gt 0 ]; then
     log "Installing CLI tools with $PACKAGE_MANAGER: ${packages[*]}"
-    # One package this distro release lacks must not block the others.
     if ! pkg_install "${packages[@]}"; then
       for package_name in "${packages[@]}"; do
         pkg_install "$package_name" || warn "Could not install $package_name with $PACKAGE_MANAGER"
@@ -346,7 +333,6 @@ ensure_cli_tools() {
     ensure_compat_command bat batcat
   fi
 
-  # Whatever is still missing comes from its upstream release, or gets a warning.
   for command_name in ${missing[@]+"${missing[@]}"}; do
     has "$command_name" && continue
     log "Installing $command_name from its upstream release"
@@ -435,8 +421,6 @@ install_zsh() {
   link_zsh_config_files
 }
 
-# Node LTS through nvm, only while nvm has no Node at all. Projects pick their
-# own version with nvm; pnpm comes from core, not corepack (Node 25+ dropped it).
 ensure_node() {
   [ -s "$NVM_DIR/nvm.sh" ] || return 0
 
@@ -454,10 +438,6 @@ ensure_node() {
   ) || warn "nvm could not install Node; run 'nvm install --lts' later."
 }
 
-# ---------------------------------------------------------------------------
-# go (opt-in): Go toolchain, so nvim's Mason can build gopls, delve, ...
-# ---------------------------------------------------------------------------
-
 install_go() {
   if has go; then
     log "Already installed: go"
@@ -470,7 +450,7 @@ install_go() {
 }
 
 # ---------------------------------------------------------------------------
-# java (opt-in): JDK 21, which jdtls and kotlin-lsp need
+# java (opt-in): JDK 21, which jdtls needs
 # ---------------------------------------------------------------------------
 
 # macOS ships /usr/bin/java and javac stubs even without a JDK, so ask java_home there.
@@ -509,14 +489,11 @@ install_nvim() {
   bootstrap_nvim
 }
 
-# Installs plugins (at lazy-lock.json's commits), Mason servers and tools, and
-# treesitter parsers headless, so the first real start only fetches blink's
-# prebuilt libraries. A tool that fails only warns: nvim switches features off
-# when their tool or runtime is missing.
 bootstrap_nvim() {
   local mason_sync="local p = require('lazy.core.config').plugins['mason-tool-installer.nvim']
 if p then require('lazy').load({ plugins = { p.name } }) vim.cmd('MasonToolsInstallSync') end
-vim.wait(600000, function() return not vim.g.treesitter_installing end, 200)"
+local parsers = require('utils.treesitter').install_missing()
+if parsers then parsers:wait(600000) end"
 
   if ! has nvim; then
     warn "Skipped nvim plugin install: nvim not found"

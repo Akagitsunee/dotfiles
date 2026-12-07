@@ -1,8 +1,3 @@
--- ============================================================================
--- lazy.nvim: bootstrap and plugin spec
--- ============================================================================
-
--- Bootstrap: clone lazy.nvim on first start.
 local lazypath = vim.fn.stdpath 'data' .. '/lazy/lazy.nvim'
 if not vim.uv.fs_stat(lazypath) then
   local out = vim.fn.system { 'git', 'clone', '--filter=blob:none', '--branch=stable', 'https://github.com/folke/lazy.nvim.git', lazypath }
@@ -31,23 +26,18 @@ require('lazy').setup {
     { import = 'plugins.ui' },
   },
 
-  -- Plugins load at startup unless their spec says otherwise; no version pins.
   defaults = { lazy = false, version = false },
 
-  -- First start: install what is missing; habamax shows until base46 is in.
   install = { missing = true, colorscheme = { 'habamax' } },
 
   ui = { border = _G.config.ui.border, size = { width = 0.8, height = 0.8 }, wrap = true },
 
   performance = {
     rtp = {
-      -- Built-in plugins nothing here uses. matchit (% across HTML/Vue tags) and
-      -- matchparen (bracket-pair highlight) stay on.
       disabled_plugins = { 'gzip', 'netrwPlugin', 'tarPlugin', 'tohtml', 'tutor', 'zipPlugin' },
     },
   },
 
-  -- Reload on config edits without a notification each time.
   change_detection = { notify = false },
 }
 

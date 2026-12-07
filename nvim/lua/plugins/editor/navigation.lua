@@ -1,9 +1,3 @@
--- ============================================================================
--- Navigation: Snacks picker + explorer, flash
--- ============================================================================
--- Pickers and the explorer open at the project root: the git root of the
--- current file, else the cwd. The cwd itself never changes behind your back.
-
 local function project_root()
   return Snacks.git.get_root() or vim.uv.cwd()
 end
@@ -19,23 +13,15 @@ return {
     'folke/snacks.nvim',
     ---@type snacks.Config
     opts = {
-      -- JetBrains-style project view; also opens for `nvim .` and directories.
       explorer = { enabled = true, replace_netrw = true },
       picker = {
-        enabled = true, -- also takes over vim.ui.select (code actions, ...)
-        -- Popups float over the editor without dimming it, as in JetBrains.
+        enabled = true,
         layout = { layout = { backdrop = false } },
-        -- Indentation without guide lines and outline folders, as in the JetBrains project view.
         icons = {
           tree = { vertical = '  ', middle = '  ', last = '  ' },
           files = { dir = '󰉖 ', dir_open = '󰷏 ' },
         },
         layouts = {
-          -- JetBrains Islands project view: a darker panel set off from the window
-          -- by background alone, with no drawn border. Its "border" is blank cells:
-          -- a gap column on the left (frame colour) and a header row on top
-          -- (panel colour) that carries the title. The search row only shows
-          -- while focused (/ opens it, like speed search).
           islands_sidebar = {
             preview = 'main',
             layout = {
@@ -120,11 +106,9 @@ return {
         end,
         desc = 'Explorer (project)',
       },
-      -- JetBrains "Search Everywhere": open buffers, recent and project files.
       { '<leader><space>', pick('smart', true), desc = 'Search everywhere' },
       { '<leader>/', pick('grep', true), desc = 'Grep in project' },
 
-      -- Find
       { '<leader>ff', pick('files', true), desc = 'Files' },
       { '<leader>fg', pick('grep', true), desc = 'Grep' },
       { '<leader>fw', pick('grep_word', true), mode = { 'n', 'x' }, desc = 'Word or selection' },
@@ -138,7 +122,6 @@ return {
       { '<leader>fh', pick 'help', desc = 'Help pages' },
       { '<leader>fR', pick 'resume', desc = 'Resume last picker' },
 
-      -- Search
       { '<leader>ss', pick 'lines', desc = 'Lines in buffer' },
     },
   },

@@ -1,8 +1,3 @@
--- ============================================================================
--- oil.nvim: edit a directory like a buffer
--- ============================================================================
--- Create, rename, move and delete files by editing lines, then :w. The Snacks
--- explorer stays the project view, so oil never takes over directories.
 return {
   'stevearc/oil.nvim',
   cmd = 'Oil',

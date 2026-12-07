@@ -64,7 +64,6 @@ window-padding-x = 0
 window-padding-y = 0
 window-padding-balance = true
 
-
 # Treat Option as Alt so Alt+key reaches tmux and nvim (U.S. layout: no special characters lost)
 macos-option-as-alt = true
 # Optional: Uncomment for blur effect (macOS/Linux Wayland)
@@ -103,11 +102,7 @@ keybind = ctrl+equal=increase_font_size:1
 keybind = ctrl+minus=decrease_font_size:1
 keybind = ctrl+0=reset_font_size
 
-# Neovim (through tmux) gets JetBrains-style keys:
-# - Option is Alt (macos-option-as-alt above), so Opt+Enter, Ctrl+Opt+O and
-#   Opt+F12 arrive as <M-CR>, <C-M-o> and <M-F12>; F-keys pass through as is.
-# - macOS keeps Cmd for itself, so Cmd+Opt+L (Reformat Code) is sent as
-#   ESC L, i.e. Alt+Shift+L, which nvim maps to <M-L>.
+# tmux has no Cmd modifier, so Cmd+Opt+L reaches nvim as Alt+Shift+L (<M-L>).
 keybind = cmd+alt+l=esc:L
 
 # ============================================================================
@@ -129,12 +124,8 @@ link-url = true
 # theme = light:Catppuccin Latte,dark:Catppuccin Mocha  # Auto-switch
 # theme = Kanagawa Wave
 # theme = Claude Dark
-# Islands Dark lives in themes/ (JetBrains colours, matches nvim and Claude Code)
 theme = Islands Dark
 
-# Rounded corners for Neovim's islands_dark theme (JetBrains Islands look). It only
-# touches pixels in that theme's exact panel colours where they meet its frame
-# colour, so everything else renders unchanged. Delete these two lines to turn it off.
 custom-shader = shaders/islands.glsl
 custom-shader-animation = false
 

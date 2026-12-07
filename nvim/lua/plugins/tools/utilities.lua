@@ -48,7 +48,6 @@ return {
   },
   {
     'vuki656/package-info.nvim',
-    -- It shells out to the package manager, which needs node.
     cond = function()
       return vim.fn.executable 'node' == 1
     end,

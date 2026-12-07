@@ -16,8 +16,6 @@ return {
           highlight = 'gsh',
           replace = 'gsr',
           update_n_lines = 'gsn',
-          -- No next/previous variants (gsdn, gsdl, ...): they made gsd/gsr/gsf
-          -- prefixes of longer maps, which is a timeout wait.
           suffix_last = '',
           suffix_next = '',
         },
@@ -26,8 +24,6 @@ return {
   },
   { 'tpope/vim-sleuth', event = { 'BufReadPre', 'BufNewFile' } },
 
-  -- Project-wide find & replace with a live preview (JetBrains "Replace in Files").
-  -- Edit the result lines and sync them back, or replace all at once.
   {
     'MagicDuck/grug-far.nvim',
     cmd = 'GrugFar',

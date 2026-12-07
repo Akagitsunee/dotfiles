@@ -1,7 +1,4 @@
 return {
-  -- ==========================================================================
-  -- which-key: names the leader groups (one job per letter, see keymaps.lua)
-  -- ==========================================================================
   {
     'folke/which-key.nvim',
     event = 'VeryLazy',
@@ -62,17 +59,11 @@ return {
       },
     },
   },
-  -- ==========================================================================
-  -- snacks.nvim UI modules
-  -- ==========================================================================
-  -- Modules not listed stay off. The picker and explorer are configured in
-  -- plugins/editor/navigation.lua, notifications in notifications.lua.
   {
     'folke/snacks.nvim',
     priority = 1000,
     lazy = false,
     opts = {
-      -- Big or minified files open as `bigfile`: no treesitter, LSP or folds.
       bigfile = { enabled = true },
       dashboard = {
         preset = {
@@ -92,12 +83,9 @@ return {
         scope = { enabled = false },
         animate = { enabled = false },
       },
-      -- vim.ui.input (LSP rename, ...) as a small float at the cursor.
       input = { enabled = true },
       lazygit = { enabled = true },
-      -- Signs and marks on the left, fold and git markers on the right.
       statuscolumn = { enabled = true },
-      -- Highlight other uses of the symbol under the cursor (LSP), like JetBrains.
       words = { enabled = true },
     },
   },

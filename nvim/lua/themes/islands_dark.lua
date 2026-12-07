@@ -1,35 +1,21 @@
--- ============================================================================
--- Islands Dark: JetBrains' default dark look since 2025.3, as a base46 theme
--- ============================================================================
--- Colours come from JetBrains' own sources (intellij-community,
--- platform/platform-resources/src/themes/islands): ManyIslandsDark.theme.json
--- for the UI and IslandSchemeDark.xml for the editor.
---
--- Surfaces, darkest first (checked against a running IntelliJ):
---   #191A1C  tool windows such as the project view
---   #1E1F22  editor
---   #131416  frame behind the islands: title bar, status bar, gaps between panels
---   #26282C  caret row, subtle fills
---   #2B2D30  popups and inline surfaces (code blocks, breadcrumb hover)
---   #393B40  borders, folded text, inlay hints
 local M = {}
 
 M.base_30 = {
   white = '#DFE1E5',
-  darker_black = '#191A1C', -- tool windows (project view)
-  black = '#1E1F22', -- editor background
+  darker_black = '#191A1C',
+  black = '#1E1F22',
   black2 = '#2B2D30',
   one_bg = '#26282C',
   one_bg2 = '#33353B',
   one_bg3 = '#393B40',
-  grey = '#4B5059', -- line numbers
+  grey = '#4B5059',
   grey_fg = '#6F737A',
-  grey_fg2 = '#7A7E85', -- comments
+  grey_fg2 = '#7A7E85',
   light_grey = '#868A91',
   red = '#F75464',
   baby_pink = '#FA6675',
   pink = '#C77DBB',
-  line = '#131416', -- splits: a gap in the main window colour, not a drawn line
+  line = '#131416',
   green = '#6AAB73',
   vibrant_green = '#73BD79',
   nord_blue = '#3871E1',
@@ -41,13 +27,10 @@ M.base_30 = {
   teal = '#2FBAA3',
   orange = '#CF8E6D',
   cyan = '#2AACB8',
-  statusline_bg = '#131416', -- main window colour: status bar and the gaps between islands
+  statusline_bg = '#131416',
   lightbg = '#33353B',
   pmenu_bg = '#2A4371',
   folder_bg = '#9FA2A8',
-  -- Not base46 keys: colorscheme.lua reads them for focused list rows, the
-  -- accent (statusline mode, titles) and popups, which JetBrains draws lighter
-  -- than the editor.
   selection = '#2A4371',
   popup = '#2B2D30',
   accent = '#548AF7',
@@ -59,17 +42,17 @@ M.base_16 = {
   base02 = '#2B2D30',
   base03 = '#4B5059',
   base04 = '#868A91',
-  base05 = '#BCBEC4', -- text; JetBrains leaves types, parameters and punctuation in it
+  base05 = '#BCBEC4',
   base06 = '#CED0D6',
   base07 = '#DFE1E5',
-  base08 = '#C77DBB', -- fields, properties, constants
-  base09 = '#2AACB8', -- numbers
-  base0A = '#BCBEC4', -- types
-  base0B = '#6AAB73', -- strings
-  base0C = '#2FBAA3', -- special
-  base0D = '#56A8F5', -- functions and methods
-  base0E = '#CF8E6D', -- keywords
-  base0F = '#BCBEC4', -- delimiters
+  base08 = '#C77DBB',
+  base09 = '#2AACB8',
+  base0A = '#BCBEC4',
+  base0B = '#6AAB73',
+  base0C = '#2FBAA3',
+  base0D = '#56A8F5',
+  base0E = '#CF8E6D',
+  base0F = '#BCBEC4',
 }
 
 local text = '#BCBEC4'
@@ -95,7 +78,6 @@ M.polish_hl = {
     PmenuSel = { fg = '#DFE1E5', bg = '#2A4371' },
     PmenuSbar = { bg = '#26282C' },
     PmenuThumb = { bg = '#4C4F56' },
-    -- JetBrains VCS colours (file status in trees, change bars in the gutter)
     Added = { fg = '#73BD79' },
     Changed = { fg = '#70AEFF' },
     Removed = { fg = '#6F737A' },

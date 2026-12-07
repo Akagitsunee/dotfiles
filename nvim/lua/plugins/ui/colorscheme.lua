@@ -53,16 +53,12 @@ local function resolve_ui_colors()
     panel = palette.darker_black or normal_float.bg or fallback.panel or normal.bg,
     popup = palette.popup or palette.darker_black or normal_float.bg or fallback.panel or normal.bg,
     surface = palette.black2 or hl('CursorLine').bg or fallback.surface or normal_float.bg or normal.bg,
-    -- The window background behind the "islands" (JetBrains Islands): splits are
-    -- gaps in this colour and the status bar sits on it.
     frame = palette.statusline_bg or palette.darker_black or fallback.panel or normal.bg,
     border = palette.one_bg3 or separator.fg or fallback.subtle,
     selection = palette.selection or palette.black2 or hl('CursorLine').bg,
     vcs_added = hl('Added').fg or fallback.success,
     vcs_modified = hl('Changed').fg or fallback.warning,
     vcs_untracked = palette.baby_pink or fallback.error,
-    -- Not WinSeparator: that is painted in the frame colour below, so reading it
-    -- back would make guides and borders vanish into the frame.
     subtle = palette.one_bg2 or separator.fg or fallback.subtle or comment.fg,
     fg = normal.fg or fallback.fg,
     muted = comment.fg or fallback.muted or line_nr.fg,
@@ -82,7 +78,6 @@ local function set_hl(name, value)
   pcall(vim.api.nvim_set_hl, 0, name, value)
 end
 
--- base46's own themes plus ours in lua/themes/.
 local function base46_theme_names()
   local names = {}
   for _, dir in ipairs { vim.fn.stdpath 'data' .. '/lazy/base46/lua/base46/themes', vim.fn.stdpath 'config' .. '/lua/themes' } do
@@ -136,44 +131,33 @@ end
 local function apply_ui_highlights()
   local colors = resolve_ui_colors()
   local transparent = _G.config and _G.config.theme and _G.config.theme.transparent_background
-  -- Floating windows (pickers, which-key, notifications, ...) must stay opaque even
-  -- when the editor background is transparent, otherwise the text behind them shows
-  -- through. Only splits (explorer, statusline, winbar, signs) follow the transparency.
   local panel_bg = colors.popup
   local float_bg = colors.popup
   local surface_bg = colors.surface
-  -- Islands: solid panels (editor, project view) on a darker frame (title bar,
-  -- status bar, the gaps between windows).
   local split_frame_bg = transparent and 'NONE' or colors.frame
 
   local highlights = {
     IslandsEditor = { fg = colors.fg, bg = transparent and 'NONE' or colors.bg },
-    -- The sticky context is a float over the editor; it takes the editor colour.
     TreesitterContext = { bg = transparent and 'NONE' or colors.bg },
     TreesitterContextLineNumber = { fg = colors.line_number, bg = transparent and 'NONE' or colors.bg },
     NormalFloat = { bg = float_bg, fg = colors.fg },
     FloatBorder = { bg = float_bg, fg = colors.border },
     FloatTitle = { bg = float_bg, fg = colors.primary, bold = true },
-    -- The winbar is the tab strip, part of the editor island.
     WinBar = { bg = transparent and 'NONE' or colors.bg, fg = colors.muted },
     WinBarNC = { bg = transparent and 'NONE' or colors.bg, fg = colors.line_number },
-    -- Splits are a one-column gap in the frame colour (fillchars vert/horiz are blank).
     WinSeparator = transparent and { fg = colors.subtle, bg = 'NONE' } or { fg = colors.frame, bg = colors.frame },
     StatusLine = { fg = colors.muted, bg = split_frame_bg },
     StatusLineNC = { fg = colors.line_number, bg = split_frame_bg },
 
-    -- Project view (snacks explorer): a solid panel on the frame.
     IslandsFrame = { bg = split_frame_bg },
     IslandsPanel = { fg = colors.fg, bg = transparent and 'NONE' or colors.panel },
     IslandsGap = { bg = split_frame_bg },
     IslandsTitleBar = { fg = colors.fg, bg = split_frame_bg, bold = true },
     IslandsTitleBarMuted = { fg = colors.muted, bg = split_frame_bg },
-    -- File tabs (utils/tabs.lua): the current one is a pill.
     IslandsTab = { fg = colors.muted, bg = transparent and 'NONE' or colors.bg },
     IslandsTabActive = { fg = colors.fg, bg = colors.selection, bold = true },
     IslandsTabClose = { fg = colors.muted, bg = colors.selection },
     IslandsTabCap = { fg = colors.selection, bg = transparent and 'NONE' or colors.bg },
-    -- Breadcrumbs in the statusline
     IslandsCrumb = { fg = colors.muted, bg = split_frame_bg },
     IslandsCrumbFile = { fg = colors.fg, bg = split_frame_bg },
     IslandsCrumbSep = { fg = colors.line_number, bg = split_frame_bg },
@@ -183,7 +167,6 @@ local function apply_ui_highlights()
     SnacksPickerTree = { fg = colors.surface },
     SnacksPickerPathHidden = { fg = colors.muted },
     SnacksPickerPathIgnored = { fg = colors.line_number },
-    -- Inlay hints sit on a faint chip, like JetBrains parameter hints.
     LspInlayHint = { fg = colors.muted, bg = transparent and 'NONE' or colors.surface, italic = true },
     SnacksIndent = { fg = colors.subtle, nocombine = true },
     SnacksIndentScope = { fg = colors.line_number, nocombine = true },
@@ -210,7 +193,6 @@ local function apply_ui_highlights()
     SnacksPickerPrompt = { fg = colors.primary, bg = panel_bg },
     SnacksPickerSpinner = { fg = colors.secondary, bg = panel_bg },
     SnacksPickerTotals = { fg = colors.muted, bg = panel_bg },
-    -- Plain titles in the border, like JetBrains popups (base46 paints them as chips).
     SnacksTitle = { fg = colors.fg, bg = float_bg, bold = true },
     SnacksPickerTitle = { fg = colors.fg, bg = float_bg, bold = true },
     SnacksPickerInputTitle = { fg = colors.fg, bg = float_bg, bold = true },
@@ -241,14 +223,11 @@ local function apply_ui_highlights()
     DiagnosticSignHint = { fg = colors.secondary, bg = transparent and 'NONE' or colors.bg },
   }
 
-  -- snacks.notifier draws toasts on the editor background; give them the float
-  -- background so they match pickers, which-key and dropbar menus.
   for _, level in ipairs { 'Trace', 'Debug', 'Info', 'Warn', 'Error' } do
     highlights['SnacksNotifier' .. level] = { fg = colors.fg, bg = float_bg }
   end
   highlights.SnacksNotifierHistory = { fg = colors.fg, bg = float_bg }
 
-  -- Project badges in the title bar (utils/titlebar.lua): a rounded square with a letter.
   for i, colour in ipairs { colors.primary, colors.success, colors.warning, colors.secondary, colors.info, colors.error } do
     highlights['IslandsBadge' .. i] = { fg = '#FFFFFF', bg = colour, bold = true }
     highlights['IslandsBadge' .. i .. 'Cap'] = { fg = colour, bg = split_frame_bg }
@@ -259,9 +238,6 @@ local function apply_ui_highlights()
   end
 end
 
--- Stamp of what the compiled base46 cache was built for (theme, transparency,
--- integration list, and the edit time of our own theme file in lua/themes/).
--- Kept outside the cache directory because every file in there is sourced at startup.
 local function theme_stamp()
   local base46 = require('nvconfig').base46
   local own_theme = vim.uv.fs_stat(vim.fn.stdpath 'config' .. '/lua/themes/' .. base46.theme .. '.lua')
@@ -312,8 +288,6 @@ local function refresh_theme_ui()
   apply_theme_overrides()
 end
 
--- Cheap startup path: source the compiled cache. A file that fails to load is a
--- corrupt cache, so say so and rebuild it instead of starting half-themed.
 local function load_theme_cache()
   for _, name in ipairs(vim.fn.readdir(vim.g.base46_cache)) do
     local ok, err = pcall(dofile, vim.g.base46_cache .. name)

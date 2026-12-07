@@ -1,9 +1,3 @@
--- ============================================================================
--- Notifications
--- ============================================================================
--- Messages and the cmdline are drawn by Neovim's native ui2 (config/init.lua).
--- snacks.notifier takes over vim.notify, so plugin notifications stack as
--- toasts in the top-right corner and stay searchable afterwards.
 return {
   'folke/snacks.nvim',
   opts = {

@@ -1,6 +1,3 @@
--- ============================================================================
--- Bars: lualine statusline with breadcrumbs (dropbar's symbol sources)
--- ============================================================================
 return {
   {
     'nvim-lualine/lualine.nvim',
@@ -44,9 +41,8 @@ return {
         return table.concat(parts, '/')
       end
 
-      -- JetBrains-style breadcrumbs: project › folders › file › symbol › symbol.
-      -- Symbols come from dropbar's sources (LSP, else treesitter, markdown
-      -- headings for markdown); the path drops leading folders when it is long.
+      local max_symbol_chars = 24
+
       local function breadcrumbs()
         local win = vim.api.nvim_get_current_win()
         local buf = vim.api.nvim_win_get_buf(win)
@@ -72,20 +68,18 @@ return {
           parts[#parts + 1] = (i == #crumbs and '%#IslandsCrumbFile#' or '%#IslandsCrumb#') .. esc(crumb)
         end
 
-        local ok, sources = pcall(require, 'dropbar.sources')
-        if ok then
-          local cursor = vim.api.nvim_win_get_cursor(win)
-          local names = vim.bo[buf].filetype == 'markdown' and { 'markdown' } or { 'lsp', 'treesitter' }
-          for _, name in ipairs(names) do
-            local got, symbols = pcall(sources[name].get_symbols, buf, win, cursor)
-            if got and #symbols > 0 then
-              for _, symbol in ipairs(vim.list_slice(symbols, math.max(1, #symbols - 2))) do
-                -- Treesitter names can be whole lines ("while vim.fn.strdisplaywidth(...)").
-                local name = vim.fn.strcharlen(symbol.name) > 24 and (vim.fn.strcharpart(symbol.name, 0, 23) .. '…') or symbol.name
-                parts[#parts + 1] = '%#' .. (symbol.icon_hl or 'IslandsCrumb') .. '#' .. esc(symbol.icon or '') .. '%#IslandsCrumb#' .. esc(name)
-              end
-              break
+        local sources = require 'dropbar.sources'
+        local cursor = vim.api.nvim_win_get_cursor(win)
+        local names = vim.bo[buf].filetype == 'markdown' and { 'markdown' } or { 'lsp', 'treesitter' }
+        for _, name in ipairs(names) do
+          local got, symbols = pcall(sources[name].get_symbols, buf, win, cursor)
+          if got and #symbols > 0 then
+            for _, symbol in ipairs(vim.list_slice(symbols, math.max(1, #symbols - 2))) do
+              local name = vim.fn.strcharlen(symbol.name) > max_symbol_chars and (vim.fn.strcharpart(symbol.name, 0, max_symbol_chars - 1) .. '…')
+                or symbol.name
+              parts[#parts + 1] = '%#' .. (symbol.icon_hl or 'IslandsCrumb') .. '#' .. esc(symbol.icon or '') .. '%#IslandsCrumb#' .. esc(name)
             end
+            break
           end
         end
         return table.concat(parts, sep)
@@ -145,8 +139,6 @@ return {
             section_separators = transparent and { left = '', right = '' } or { left = '', right = '' },
             disabled_filetypes = { statusline = { 'snacks_dashboard' } },
             always_divide_middle = true,
-            -- Redraw on these events (plus a 1 s timer for git/diagnostics), not on
-            -- every cursor move: per-move refreshes caused the j/k stutter.
             refresh = {
               events = {
                 'WinEnter',
@@ -159,7 +151,7 @@ return {
                 'ModeChanged',
                 'RecordingEnter',
                 'RecordingLeave',
-                'CursorHold', -- breadcrumbs follow the cursor once it rests
+                'CursorHold',
                 'LspAttach',
               },
             },
@@ -178,11 +170,7 @@ return {
               {
                 'diff',
                 cond = wide(120),
-                symbols = {
-                  added = _G.config.icons.git.added,
-                  modified = _G.config.icons.git.modified,
-                  removed = _G.config.icons.git.removed,
-                },
+                symbols = { added = ' ', modified = ' ', removed = ' ' },
               },
             },
             lualine_c = {
@@ -199,7 +187,6 @@ return {
               },
             },
             lualine_x = {
-              -- cmdheight=0 hides Neovim's own macro and pending-key indicators.
               {
                 function()
                   local reg = vim.fn.reg_recording()
@@ -218,7 +205,7 @@ return {
             },
             lualine_z = {
               {
-                '%l:%c', -- drawn by Neovim itself, so it stays current between refreshes
+                '%l:%c',
                 color = accent(colors.primary),
                 separator = transparent and nil or { left = '', right = '' },
                 padding = { left = 1, right = 1 },
@@ -238,8 +225,6 @@ return {
         }
       end
 
-      -- A theme change fires ColorScheme, NvThemeReload and TransparentClear back to
-      -- back; coalesce them so the (expensive) setup() runs once.
       local rebuild_pending = false
       local function schedule_setup()
         if rebuild_pending then
@@ -266,12 +251,9 @@ return {
     end,
   },
 
-  -- Symbol sources for the breadcrumbs above (LSP document symbols, else
-  -- treesitter, markdown headings). Its own winbar is off: the editor's winbar
-  -- holds the file tabs (utils/tabs.lua).
   {
     'Bekaboo/dropbar.nvim',
-    lazy = false, -- dropbar defers its own setup (plugin/dropbar.lua)
+    lazy = false,
     opts = { bar = { enable = false } },
   },
 }

@@ -1,9 +1,4 @@
--- Completion (blink.cmp), auto-pairs (blink.pairs) and Neovim-API completion for Lua (lazydev).
-
 return {
-  -- ============================================================================
-  -- Lua: vim.* types for this config, completed through blink's per-filetype source
-  -- ============================================================================
   {
     'folke/lazydev.nvim',
     ft = 'lua',
@@ -12,28 +7,25 @@ return {
     },
   },
 
-  -- ============================================================================
-  -- blink.cmp
-  -- ============================================================================
   {
     'saghen/blink.cmp',
     -- Release tags ship the prebuilt fuzzy matcher (no cargo) and skip the v2 rewrite.
     version = '1.*',
-    -- CursorHold: load while the user is idle, so the first keystroke in insert
-    -- mode does not pay the ~25 ms load.
     event = { 'InsertEnter', 'CmdlineEnter', 'CursorHold' },
-    -- Snippets use Neovim's built-in engine; blink loads friendly-snippets by itself.
     dependencies = { 'rafamadriz/friendly-snippets' },
 
     config = function(_, opts)
       opts.appearance.kind_icons = _G.config.icons.kinds
-      require('blink.cmp').setup(opts)
+      local blink = require 'blink.cmp'
+      blink.setup(opts)
+      if not vim.deep_equal(require 'utils.lsp_capabilities', blink.get_lsp_capabilities({}, false)) then
+        vim.notify('utils/lsp_capabilities.lua differs from blink.cmp.get_lsp_capabilities({}, false); copy it over.', vim.log.levels.WARN)
+      end
     end,
 
     ---@module 'blink.cmp'
     ---@type blink.cmp.Config
     opts = {
-      -- Keys
       keymap = {
         preset = 'super-tab',
         ['<C-k>'] = { 'select_prev', 'fallback' },
@@ -41,19 +33,16 @@ return {
         ['<C-u>'] = { 'scroll_documentation_up', 'fallback' },
         ['<C-d>'] = { 'scroll_documentation_down', 'fallback' },
         ['<C-e>'] = { 'cancel', 'fallback' },
-        -- Not <C-Space>: that is the tmux prefix and never reaches nvim.
         ['<C-y>'] = { 'accept', 'fallback' },
       },
 
       appearance = { nerd_font_variant = 'mono' },
 
-      -- Sources
       sources = {
         default = { 'lsp', 'path', 'snippets', 'buffer' },
         per_filetype = { lua = { inherit_defaults = true, 'lazydev' } },
         providers = {
           lazydev = { name = 'LazyDev', module = 'lazydev.integrations.blink', score_offset = 100 },
-          -- Current buffer only, few items: words from other buffers were mostly noise.
           buffer = {
             max_items = 5,
             opts = {
@@ -67,7 +56,6 @@ return {
 
       fuzzy = { implementation = 'prefer_rust_with_warning' },
 
-      -- Insert-mode menu, docs and ghost text
       completion = {
         trigger = {
           show_on_x_blocked_trigger_characters = { "'", '"', '(', '{', '[', '=', ',' },
@@ -99,13 +87,11 @@ return {
         list = { max_items = 15 },
       },
 
-      -- The only signature-help popup; nothing else should open one while typing.
       signature = {
         enabled = true,
         window = { border = _G.config.ui.border },
       },
 
-      -- Command line: menu while typing : commands, Tab-only for / and ? searches.
       cmdline = {
         completion = {
           menu = {
@@ -119,19 +105,13 @@ return {
     opts_extend = { 'sources.default' },
   },
 
-  -- ============================================================================
-  -- blink.pairs
-  -- ============================================================================
   {
     'saghen/blink.pairs',
     version = '*',
     event = { 'InsertEnter', 'CursorHold' },
     dependencies = {
-      -- blink.lib has no releases; pin the commit blink.pairs v0.7.x was tested with,
-      -- because an unpinned blink.lib once broke startup.
       { 'saghen/blink.lib', commit = 'e53ebc7dbb1794c97788c85c7c6100c0403ff586' },
     },
-    -- Download the prebuilt binary from the GitHub release (no cargo needed).
     build = function()
       require('blink.pairs').download():pwait(60000)
     end,
@@ -141,7 +121,6 @@ return {
         disabled_filetypes = { 'spectre_panel' },
       },
       highlights = {
-        -- Rainbow highlighting stays off: its experimental watcher crashed startup.
         enabled = false,
         matchparen = { enabled = true, group = 'MatchParen' },
       },

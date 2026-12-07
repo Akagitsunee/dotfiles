@@ -1,26 +1,9 @@
--- ============================================================================
--- Debugging: nvim-dap + nvim-dap-view
--- ============================================================================
--- Everything loads on the first debug key. All keys live in nvim-dap's spec, so
--- 'dap' is loaded before its config sets up nvim-dap-view, whose modules
--- require 'dap' at load time. Loading the UI first is what caused the old
--- dap-ui require loop.
--- Adapters register only when their runtime and binary exist, so a machine
--- without Node, Go or a JDK just has fewer debug configurations.
--- Keys are JetBrains-style. Through tmux and Ghostty, modified F-keys arrive as
--- F13-F63 (S-F8 is <F20>, C-F8 <F32>, M-F9 <F57>), so each is mapped under both
--- names (checked with getcharstr() under tmux and with Ghostty's raw sequences).
-
 local toolchain = require 'utils.toolchain'
 
--- ----------------------------------------------------------------------------
--- JavaScript / TypeScript (js-debug-adapter from Mason)
--- ----------------------------------------------------------------------------
 local js_filetypes = { 'javascript', 'javascriptreact', 'typescript', 'typescriptreact', 'vue', 'svelte' }
 
 local skip_files = { '<node_internals>/**', '**/node_modules/**' }
 
---- First `<dir>/<rel>` that exists, walking up from the buffer's directory.
 ---@param bufnr integer
 ---@param rel string
 ---@return string?
@@ -34,7 +17,6 @@ local function find_up(bufnr, rel)
   end
 end
 
--- Dev server port by framework config file, nearest project first.
 local dev_ports = {
   { 'angular.json', 4200 },
   { { 'vite.config.ts', 'vite.config.js', 'vite.config.mts', 'vite.config.mjs' }, 5173 },
@@ -71,14 +53,11 @@ local function setup_js(dap)
     end
   end
 
-  -- .vscode/launch.json entries show up in these buffers.
   local vscode = require 'dap.ext.vscode'
   for _, kind in ipairs { 'node', 'pwa-node', 'chrome', 'pwa-chrome' } do
     vscode.type_to_filetypes[kind] = js_filetypes
   end
 
-  -- Configurations are built per buffer so the list only offers what the
-  -- project has (test runners, dev server port).
   dap.providers.configs['js-debug'] = function(bufnr)
     if not vim.list_contains(js_filetypes, vim.bo[bufnr].filetype) then
       return {}
@@ -122,8 +101,7 @@ local function setup_js(dap)
       },
     }
 
-    -- Test runners run from their package's own install. Under pnpm the
-    -- node_modules/.bin entries are shell shims, so point node at the real JS.
+    -- Under pnpm the node_modules/.bin entries are shell shims, so point node at the real JS.
     local vitest = find_up(bufnr, 'node_modules/vitest/vitest.mjs')
     if vitest then
       configs[#configs + 1] = {
@@ -156,9 +134,6 @@ local function setup_js(dap)
   end
 end
 
--- ----------------------------------------------------------------------------
--- Signs: theme colours through the Diagnostic groups
--- ----------------------------------------------------------------------------
 local function define_signs()
   local signs = {
     DapBreakpoint = { '', 'DiagnosticError' },
@@ -172,11 +147,6 @@ local function define_signs()
   end
 end
 
--- ----------------------------------------------------------------------------
--- REPL syntax highlighting needs the dap_repl parser, which only builds with
--- the tree-sitter CLI and a C compiler. Without them, skip the plugin rather
--- than have it warn on every session.
--- ----------------------------------------------------------------------------
 local function setup_repl_highlights()
   local installed = vim.treesitter.language.add 'dap_repl'
   if not installed and (not toolchain.has 'tree-sitter' or vim.fn.executable 'cc' == 0) then
@@ -188,9 +158,6 @@ local function setup_repl_highlights()
   end
 end
 
--- ----------------------------------------------------------------------------
--- Keys
--- ----------------------------------------------------------------------------
 local function dap_call(fn)
   return function()
     require('dap')[fn]()

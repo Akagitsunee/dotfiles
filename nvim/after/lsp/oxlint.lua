@@ -1,6 +1,3 @@
--- oxlint is the default JS/TS linter. Projects with an ESLint or Biome config
--- lint with that server instead, so the two never report the same file.
--- lspconfig only attaches with an oxlint config; fall back to the project root.
 local function claimed_by(server, bufnr)
   local claimed = false
   vim.lsp.config[server].root_dir(bufnr, function()

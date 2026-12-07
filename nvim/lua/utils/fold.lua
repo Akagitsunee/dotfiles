@@ -1,8 +1,5 @@
--- Fold text: the fold's first line in its syntax colours, then the line count.
 local M = {}
 
--- Highlight chunks for row (0-based) from the treesitter captures on that line.
--- Buffers without a parsed tree get the plain line.
 local function line_chunks(buf, row, text)
   local parser = vim.treesitter.get_parser(buf, nil, { error = false })
   local tree = parser and parser:trees()[1]

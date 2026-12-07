@@ -1,5 +1,3 @@
--- Schemas from SchemaStore (GitHub workflows, compose, ...) plus Kubernetes
--- for manifests in the usual places.
 local kubernetes = {
   '*.k8s.yaml',
   '*.k8s.yml',

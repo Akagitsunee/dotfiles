@@ -1,9 +1,7 @@
--- :checkhealth utils.toolchain: which runtimes, servers and Mason tools exist.
 local M = {}
 
 function M.check()
   local toolchain = require 'utils.toolchain'
-  -- :checkhealth can run before nvim-lspconfig loaded and put Mason on $PATH.
   toolchain.ensure_mason_on_path()
   for _, rt in ipairs(toolchain.runtimes) do
     vim.health.start(rt.name)

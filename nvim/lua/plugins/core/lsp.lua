@@ -1,41 +1,3 @@
--- Language servers, Mason and the problems panel.
---
--- Server settings live in after/lsp/<name>.lua (merged over nvim-lspconfig's
--- lsp/<name>.lua by vim.lsp.config). Which servers run, and what Mason
--- installs, is decided by utils/toolchain.
-
--- Mirrors blink.cmp 1.x get_lsp_capabilities() so the first buffer does not
--- load blink (~30-50 ms) just to build this table. blink re-applies the same
--- table through vim.lsp.config('*') when it loads.
-local capabilities = {
-  textDocument = {
-    completion = {
-      completionItem = {
-        snippetSupport = true,
-        commitCharactersSupport = false,
-        documentationFormat = { 'markdown', 'plaintext' },
-        deprecatedSupport = true,
-        preselectSupport = false,
-        tagSupport = { valueSet = { 1 } },
-        insertReplaceSupport = true,
-        resolveSupport = {
-          properties = { 'documentation', 'detail', 'additionalTextEdits', 'command', 'data' },
-        },
-        insertTextModeSupport = { valueSet = { 1 } },
-        labelDetailsSupport = true,
-      },
-      completionList = {
-        itemDefaults = { 'commitCharacters', 'editRange', 'insertTextFormat', 'insertTextMode', 'data' },
-      },
-      contextSupport = true,
-      insertTextMode = 1,
-    },
-  },
-}
-
--- Formatting belongs to conform (project formatter, else oxfmt). svelte keeps
--- its formatter: outside Prettier/Biome projects it is the only one. Dropping the
--- capability in on_init also keeps these servers out of formatexpr (gq).
 -- Wraps instead of replacing: vue_ls needs its own on_init for vtsls forwarding.
 local function without_formatting(name)
   local base = vim.lsp.config[name].on_init
@@ -54,25 +16,21 @@ return {
   {
     'neovim/nvim-lspconfig',
     event = { 'BufReadPre', 'BufNewFile' },
-    -- mason.nvim is intentionally not a dependency: it loads on VeryLazy via
-    -- mason-tool-installer instead of delaying the first buffer.
     config = function()
       local toolchain = require 'utils.toolchain'
       toolchain.ensure_mason_on_path()
 
-      vim.lsp.config('*', { capabilities = capabilities })
+      vim.lsp.config('*', { capabilities = require 'utils.lsp_capabilities' })
       for _, name in ipairs { 'vtsls', 'vue_ls' } do
         without_formatting(name)
       end
 
-      -- On wherever a server offers them; <leader>uh toggles hints per buffer.
       vim.lsp.inlay_hint.enable(true)
       vim.lsp.codelens.enable(true)
 
       toolchain.enable_servers()
     end,
   },
-  -- Only its lspconfig -> Mason package name table, for mason-tool-installer.
   {
     'mason-org/mason-lspconfig.nvim',
     lazy = true,
@@ -84,12 +42,8 @@ return {
     config = function()
       require('mason').setup { ui = { border = _G.config.ui.border } }
       local registry = require 'mason-registry'
-      -- On a fresh machine servers appear while nvim runs: start them right away.
-      -- Servers are enabled by utils.toolchain only, never just because Mason has them.
       registry:on('package:install:success', vim.schedule_wrap(require('utils.toolchain').enable_servers))
 
-      -- Installs report in one updating notification; failures also get their own
-      -- error toast from mason-tool-installer.
       local started, finished, failed = 0, 0, 0
       local function progress()
         local msg = finished < started and ('Installing %d/%d'):format(finished, started) or ('Installed %d packages'):format(finished - failed)
@@ -125,8 +79,7 @@ return {
     'WhoIsSethDaniel/mason-tool-installer.nvim',
     dependencies = { 'mason-org/mason.nvim', 'mason-org/mason-lspconfig.nvim' },
     cmd = { 'MasonToolsInstall', 'MasonToolsUpdate' },
-    -- Its per-package "installing" / "installed" toasts (two per package on a fresh
-    -- machine) give way to mason's progress notification; its errors stay.
+    event = 'CursorHold',
     specs = {
       {
         'folke/snacks.nvim',
@@ -139,20 +92,6 @@ return {
         },
       },
     },
-    -- Loading mason + mason-lspconfig + the tool installer costs ~100 ms of main-thread
-    -- time. Do it shortly after startup finished instead of competing with it; the
-    -- servers already resolve through $PATH (see utils/toolchain).
-    init = function()
-      vim.api.nvim_create_autocmd('User', {
-        pattern = 'VeryLazy',
-        once = true,
-        callback = function()
-          vim.defer_fn(function()
-            require('lazy').load { plugins = { 'mason-tool-installer.nvim' } }
-          end, 1500)
-        end,
-      })
-    end,
     config = function()
       require('mason-tool-installer').setup {
         -- Servers too: mason-lspconfig skips its own ensure_installed when headless,

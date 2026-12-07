@@ -1,13 +1,3 @@
--- ============================================================================
--- Tests: neotest
--- ============================================================================
--- Run/debug the nearest test, a file or the project, with results in the sign
--- column, a summary tree and an output panel. An adapter registers only when
--- its runtime exists, so a machine without Go or a JDK has no Go/Java tests
--- instead of errors. Vitest and Jest run from the project's node_modules/.bin,
--- which works the same under pnpm. Debugging goes through nvim-dap
--- (js-debug, delve via dap-go, or jdtls).
-
 local toolchain = require 'utils.toolchain'
 
 local function adapters()
@@ -51,7 +41,6 @@ return {
     config = function()
       require('neotest').setup {
         adapters = adapters(),
-        -- Failures show in the gutter and the output panel, not as inline text.
         status = { signs = true, virtual_text = false },
         output = { open_on_run = false },
         quickfix = { open = false },

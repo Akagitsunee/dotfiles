@@ -1,11 +1,5 @@
--- ============================================================================
--- Title bar (tabline), JetBrains style
--- ============================================================================
--- A coloured project badge, the project name and the git branch on the frame
--- row above the panels. Colours in plugins/ui/colorscheme.lua.
 local M = {}
 
--- JetBrains picks the badge colour from the project name; so do we.
 local BADGE_COLOURS = 6
 
 local function project_root()

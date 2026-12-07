@@ -1,18 +1,8 @@
--- ============================================================================
--- Editor tabs in the winbar, JetBrains style
--- ============================================================================
--- One tab per listed buffer, in the order they were opened. The window's own
--- buffer is a rounded pill; modified buffers get a dot. When the tabs don't
--- fit, the ones farthest from the current tab are left out.
--- Set on file windows by config/autocmds.lua; colours in plugins/ui/colorscheme.lua.
 local M = {}
 
-local has_devicons, devicons = pcall(require, 'nvim-web-devicons')
+local devicons = require 'nvim-web-devicons'
 
 local function file_icon(name)
-  if not has_devicons then
-    return nil, nil
-  end
   return devicons.get_icon(name, vim.fn.fnamemodify(name, ':e'), { default = true })
 end
 
@@ -28,7 +18,6 @@ local function listed_tabs()
       seen[name] = (seen[name] or 0) + 1
     end
   end
-  -- Same file name twice: add the parent folder, like JetBrains does.
   for _, tab in ipairs(tabs) do
     if seen[tab.name] > 1 and tab.path ~= '' then
       tab.name = tab.name .. ' · ' .. vim.fs.basename(vim.fs.dirname(tab.path))
@@ -44,7 +33,6 @@ local function tab_width(tab)
   return vim.api.nvim_strwidth(tab.name) + (tab.icon and 2 or 0) + 6
 end
 
--- Mouse clicks are a bonus; the keys are <S-h>/<S-l>, <leader>fb and <leader>bd.
 function M.select(buf)
   vim.api.nvim_set_current_buf(buf)
 end
@@ -85,8 +73,7 @@ function M.render()
     end
   end
 
-  -- Keep the current tab and as many neighbours as fit, alternating sides.
-  local room = vim.api.nvim_win_get_width(win) - 6 -- leaves space for the +N
+  local room = vim.api.nvim_win_get_width(win) - 6
   local first, last = current, current
   local used = tabs[current] and tab_width(tabs[current]) or 0
   local grew = true

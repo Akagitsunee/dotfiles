@@ -1,9 +1,3 @@
--- ============================================================================
--- Git: gitsigns in the gutter, diffview for merges/history, lazygit
--- ============================================================================
-
--- Runs fn with the current file's repository root (like the other pickers, not
--- the cwd). Outside a repository the git keys say so instead of an error toast.
 ---@param fn fun(root: string)
 local function in_repo(fn)
   return function()
@@ -17,14 +11,9 @@ local function in_repo(fn)
 end
 
 return {
-  -- --------------------------------------------------------------------------
-  -- gitsigns: hunk signs, staging and blame (keys only in git-tracked buffers)
-  -- --------------------------------------------------------------------------
   {
     'lewis6991/gitsigns.nvim',
     event = { 'BufNewFile', 'BufReadPre' },
-    -- on_attach maps the hunk keys per buffer; elsewhere they would fall through
-    -- to Vim (<Space> then gs sleeps, gr replaces a character), so say why instead.
     init = function()
       local note = in_repo(function()
         vim.notify('Git signs are off for this buffer', vim.log.levels.INFO, { title = 'Git' })
@@ -64,7 +53,6 @@ return {
           return { vim.fn.line '.', vim.fn.line 'v' }
         end
 
-        -- ]c / [c keep their diff-mode meaning inside :diffthis and diffview.
         map('n', ']c', function()
           if vim.wo.diff then
             vim.cmd.normal { ']c', bang = true }
@@ -80,7 +68,6 @@ return {
           end
         end, 'Previous git hunk')
 
-        -- stage_hunk on a staged hunk unstages it.
         map('n', '<leader>gs', gs.stage_hunk, 'Stage / unstage hunk')
         map('n', '<leader>gr', gs.reset_hunk, 'Reset hunk')
         map('x', '<leader>gs', function()
@@ -102,9 +89,6 @@ return {
     },
   },
 
-  -- --------------------------------------------------------------------------
-  -- diffview: JetBrains-style changes view, 3-way merge and file history
-  -- --------------------------------------------------------------------------
   {
     'sindrets/diffview.nvim',
     cmd = { 'DiffviewOpen', 'DiffviewClose', 'DiffviewFileHistory' },
@@ -112,7 +96,6 @@ return {
       {
         '<leader>gd',
         function()
-          -- Toggle: a second press closes the view again.
           if require('diffview.lib').get_current_view() then
             vim.cmd 'DiffviewClose'
           else
@@ -141,7 +124,6 @@ return {
     },
     opts = {
       enhanced_diff_hl = true,
-      -- Conflicts: ours and theirs side by side above the result; g<C-x> cycles layouts.
       view = { merge_tool = { layout = 'diff3_mixed' } },
       keymaps = {
         view = { { 'n', 'q', '<cmd>DiffviewClose<cr>', { desc = 'Close diffview' } } },
@@ -151,9 +133,6 @@ return {
     },
   },
 
-  -- --------------------------------------------------------------------------
-  -- Snacks: lazygit, git pickers, open in browser
-  -- --------------------------------------------------------------------------
   {
     'folke/snacks.nvim',
     keys = {

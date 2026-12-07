@@ -1,11 +1,9 @@
 local M = {}
 
 M.base46 = {
-  theme = 'islands_dark', -- lua/themes/islands_dark.lua
+  theme = 'islands_dark',
   transparency = _G.config and _G.config.theme and _G.config.theme.transparent_background or false,
   theme_toggle = { 'onedark', 'one_light' },
-  -- Highlight sets for the plugins in use, on top of base46's defaults.
-  -- Changing this list rebuilds the theme cache on the next start.
   integrations = {
     'blink-pair',
     'dap',

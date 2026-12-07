@@ -1,9 +1,3 @@
--- ============================================================================
--- Autocommands
--- ============================================================================
--- Every handler that touches a window or buffer skips special buffers
--- (terminals, pickers, help, ...): only real files have buftype ''.
-
 local autocmd = vim.api.nvim_create_autocmd
 local augroup = vim.api.nvim_create_augroup
 
@@ -17,10 +11,6 @@ local groups = {
 local function is_file_buffer(buf)
   return vim.bo[buf].buftype == ''
 end
-
--- ============================================================================
--- 🎨 UI
--- ============================================================================
 
 autocmd('TextYankPost', {
   group = groups.ui,
@@ -51,12 +41,6 @@ autocmd('FileType', {
   end,
 })
 
--- JetBrains opens the project view next to the first file, so this does too:
--- once per session, for the first file shown, whether it came from the command
--- line, the dashboard or a picker. Closing it with <leader>e afterwards sticks.
--- Only for files in a git repository: that leaves out git's commit message,
--- Claude Code's and crontab's temp files and sudoedit. Not in diff mode or
--- narrow terminals either. `nvim .` opens the explorer on its own.
 local explorer_group = vim.api.nvim_create_augroup('ExplorerOnFirstFile', { clear = true })
 
 local function open_explorer_for_first_file()
@@ -64,7 +48,7 @@ local function open_explorer_for_first_file()
   local buf = vim.api.nvim_win_get_buf(win)
   local path = vim.api.nvim_buf_get_name(buf)
   if #Snacks.picker.get { source = 'explorer' } > 0 then
-    vim.api.nvim_clear_autocmds { group = explorer_group } -- already open (`nvim .`)
+    vim.api.nvim_clear_autocmds { group = explorer_group }
     return
   end
   if vim.api.nvim_win_get_config(win).relative ~= '' or vim.bo[buf].buftype ~= '' or path == '' then
@@ -85,8 +69,6 @@ local function open_explorer_for_first_file()
   end
 end
 
--- VimEnter covers files given on the command line (their BufWinEnter comes
--- before the UI is ready); BufWinEnter covers files opened later.
 vim.api.nvim_create_autocmd('VimEnter', {
   group = explorer_group,
   desc = 'Open the explorer next to a file given on the command line',
@@ -104,15 +86,11 @@ vim.api.nvim_create_autocmd('BufWinEnter', {
   end,
 })
 
--- Without this, :q in the last file window leaves the explorer sidebar alone
--- on screen and a second :q is needed.
 autocmd('QuitPre', {
   group = groups.ui,
   desc = 'Quit when only the explorer would be left',
   callback = function()
     vim.schedule(function()
-      -- :qa already quits; acting here again while Neovim exits recursed into
-      -- QuitPre and left an error behind ":qa!" from the dashboard.
       if vim.v.exiting ~= vim.NIL then
         return
       end
@@ -126,10 +104,6 @@ autocmd('QuitPre', {
     end)
   end,
 })
-
--- ============================================================================
--- 💾 FILES
--- ============================================================================
 
 autocmd('BufReadPost', {
   group = groups.files,
@@ -170,10 +144,6 @@ autocmd({ 'FocusGained', 'BufEnter', 'CursorHold' }, {
   end,
 })
 
--- ============================================================================
--- 🎯 FOCUS
--- ============================================================================
-
 autocmd({ 'WinEnter', 'BufWinEnter' }, {
   group = groups.focus,
   desc = 'Cursor line in the active file window only',
@@ -200,10 +170,6 @@ autocmd('FileType', {
   desc = 'Start commit messages in insert mode',
   command = 'startinsert',
 })
-
--- ============================================================================
--- 🔧 FILETYPES AND TERMINALS
--- ============================================================================
 
 autocmd('TermOpen', {
   group = groups.general,
@@ -236,10 +202,6 @@ autocmd('FileType', {
     vim.opt_local.formatoptions:remove { 'c', 'r', 'o' }
   end,
 })
-
--- ============================================================================
--- 🚀 CONFIG HOT RELOAD
--- ============================================================================
 
 local reload_group = vim.api.nvim_create_augroup('ConfigHotReload', { clear = true })
 

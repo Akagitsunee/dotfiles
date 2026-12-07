@@ -1,11 +1,3 @@
--- ============================================================================
--- Run configurations: overseer
--- ============================================================================
--- One picker for the project's tasks, like JetBrains' run configurations.
--- Built in: package.json scripts (run with the manager the lockfile names, so
--- pnpm in pnpm projects), Makefile targets and .vscode/tasks.json. Added
--- here: Go and Gradle, each only when its runtime exists.
-
 local toolchain = require 'utils.toolchain'
 
 ---@param dir string

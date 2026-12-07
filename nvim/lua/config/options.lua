@@ -1,7 +1,6 @@
 -- ============================================================================
 -- ⚙️ NEOVIM CORE SETTINGS
 -- ============================================================================
--- Only settings that differ from Neovim's defaults live here.
 
 local opt = vim.opt
 local g = vim.g
@@ -11,7 +10,7 @@ local g = vim.g
 -- ============================================================================
 opt.termguicolors = true
 opt.background = 'dark'
-opt.winborder = 'rounded' -- one border style for every float, core and plugin
+opt.winborder = _G.config.ui.border
 opt.signcolumn = 'yes:2'
 opt.numberwidth = 3
 opt.number = true
@@ -19,21 +18,16 @@ opt.relativenumber = true
 opt.cursorline = true
 opt.cursorlineopt = 'both'
 opt.wrap = false
-opt.linebreak = true -- when wrap is toggled on, break at word boundaries
+opt.linebreak = true
 opt.showbreak = '↪ '
 opt.scrolloff = _G.config.layout.scroll_context
 opt.sidescrolloff = 8
--- No empty row under the statusline: ui2 shows the cmdline only while typing
--- and messages in its floating msg window.
 opt.cmdheight = 0
-opt.showmode = false -- the statusline shows the mode
-opt.showcmdloc = 'statusline' -- pending keys (2d, "a) show in lualine, not the hidden cmd row
--- A one-row title bar on the frame (project badge, name, branch), like the
--- JetBrains title bar. It also gives the panels below a top edge to round off
--- (ghostty/shaders/islands.glsl).
+opt.showmode = false
+opt.showcmdloc = 'statusline'
 opt.showtabline = 2
 opt.tabline = "%!v:lua.require'utils.titlebar'.render()"
-opt.laststatus = 3 -- one global statusline
+opt.laststatus = 3
 opt.listchars = { tab = '→ ', trail = '·', nbsp = '␣', extends = '▶', precedes = '◀' }
 opt.fillchars:append {
   stl = ' ',
@@ -55,14 +49,11 @@ opt.pumheight = 15
 opt.pumblend = _G.config.ui.blend
 opt.winblend = _G.config.ui.winblend
 opt.conceallevel = 0
-opt.shortmess:append 'cIWF' -- no completion, intro, "written" or file-info messages
+opt.shortmess:append 'cIWF'
 
--- ============================================================================
--- 🔍 SEARCH
--- ============================================================================
 opt.ignorecase = true
-opt.smartcase = true -- case-sensitive once the pattern has an uppercase letter
-opt.grepprg = 'rg --vimgrep' -- respects .gitignore, unlike the -uu default
+opt.smartcase = true
+opt.grepprg = 'rg --vimgrep'
 opt.grepformat = '%f:%l:%c:%m'
 
 -- ============================================================================
@@ -80,10 +71,6 @@ opt.clipboard = 'unnamedplus'
 opt.mouse = 'a'
 opt.mousemodel = 'popup'
 
--- ============================================================================
--- 💾 FILES
--- ============================================================================
--- Files are only written on an explicit :w; confirm asks before dropping changes.
 opt.backup = false
 opt.writebackup = false
 opt.swapfile = false
@@ -91,46 +78,28 @@ opt.undofile = true
 opt.undodir = vim.fn.stdpath 'cache' .. '/undo'
 opt.confirm = true
 
--- ============================================================================
--- 🪟 WINDOWS
--- ============================================================================
 opt.splitbelow = true
 opt.splitright = true
 opt.splitkeep = 'screen'
 opt.equalalways = false
 
--- ============================================================================
--- ⏱️ TIMING
--- ============================================================================
-opt.updatetime = _G.config.behavior.update_time -- CursorHold delay
-opt.timeoutlen = _G.config.behavior.timeout_len -- mapped sequences / which-key
-opt.ttimeoutlen = 10 -- key codes (Esc) resolve almost at once
-opt.synmaxcol = 300 -- legacy syntax stops at this column on long lines
+opt.updatetime = _G.config.behavior.update_time
+opt.timeoutlen = _G.config.behavior.timeout_len
+opt.ttimeoutlen = 10
+opt.synmaxcol = 300
 
--- ============================================================================
--- 🎯 FOLDING
--- ============================================================================
--- Treesitter folds, computed incrementally by core; buffers without a parser
--- simply have none. snacks.bigfile switches big files back to manual.
 opt.foldmethod = 'expr'
 opt.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
 opt.foldtext = "v:lua.require'utils.fold'.text()"
-opt.foldcolumn = '0' -- snacks.statuscolumn draws the fold markers
-opt.foldlevel = 99 -- start with everything open; zM / zR close / open all
+opt.foldcolumn = '0'
+opt.foldlevel = 99
 opt.foldlevelstart = 99
 
--- ============================================================================
--- 🔌 PROVIDERS
--- ============================================================================
--- No remote plugins use them; skipping them speeds up startup and checkhealth.
 g.loaded_node_provider = 0
 g.loaded_perl_provider = 0
 g.loaded_python3_provider = 0
 g.loaded_ruby_provider = 0
 
--- ============================================================================
--- 🎨 THEME COMMANDS
--- ============================================================================
 vim.api.nvim_create_user_command('ToggleTransparency', function()
   _G.config.theme.transparent_background = not _G.config.theme.transparent_background
   _G.refresh_theme_ui()

@@ -1,29 +1,13 @@
--- Formatting (conform.nvim) and linting (nvim-lint).
---
--- Save pipeline: :w writes at once, then conform runs async (LSP fix-all, then the
--- formatter) and writes a second time only if something changed. Typing is never blocked.
--- Missing tools stay silent; :ConformInfo and :LintInfo explain what is unavailable.
-
--- ============================================================================
--- Runtime guards (checked at format time, so tools installed later just work)
--- ============================================================================
-
 local function has(bin)
   return function()
     return vim.fn.executable(bin) == 1
   end
 end
 
--- utils.toolchain sees through macOS's /usr/bin/java stub; a new JDK needs a restart anyway.
 local function has_jdk()
   return require('utils.toolchain').has 'java'
 end
 
--- ============================================================================
--- LSP fix-all (ESLint / oxlint) as the first conform step
--- ============================================================================
-
--- Client names come from the LSP config; the first attached one wins.
 local FIX_ALL_KINDS = { eslint = 'source.fixAll.eslint', oxlint = 'source.fixAll.oxc' }
 
 local function fix_all_client(bufnr)
@@ -34,7 +18,6 @@ local function fix_all_client(bufnr)
   end
 end
 
--- Apply LSP TextEdits to a list of lines without touching any buffer.
 local function apply_text_edits(lines, edits, encoding)
   local text = table.concat(lines, '\n') .. '\n'
   local line_start, pos = {}, 0
@@ -52,7 +35,6 @@ local function apply_text_edits(lines, edits, encoding)
   for _, e in ipairs(edits) do
     spans[#spans + 1] = { offset(e.range.start), offset(e.range['end']), e.newText }
   end
-  -- Back to front, so earlier offsets stay valid.
   table.sort(spans, function(a, b)
     return a[1] > b[1]
   end)
@@ -222,7 +204,6 @@ return {
     cmd = { 'ConformInfo', 'Format', 'FormatToggle' },
     keys = {
       { '<leader>cf', reformat, mode = { 'n', 'x' }, desc = 'Reformat (buffer / selection)' },
-      -- Ghostty sends Alt-Shift-L for Cmd-Opt-L (JetBrains "Reformat Code").
       { '<M-L>', reformat, mode = { 'n', 'x' }, desc = 'Reformat (buffer / selection)' },
       {
         '<leader>uf',
@@ -248,13 +229,10 @@ return {
             return {}
           end
         end,
-        -- Missing tools are expected (no node, Go or JDK); :ConformInfo lists them.
         notify_no_formatters = false,
 
         formatters = {
           lsp_fix_all = lsp_fix_all,
-          -- prettierd takes exactly one argument (the path), so its fallback style comes
-          -- from this env var; it is ignored inside projects with a Prettier config.
           prettierd = { condition = has 'node', env = { PRETTIERD_DEFAULT_CONFIG = DEFAULT_STYLE } },
           biome = { condition = has 'node' },
           oxfmt = {
@@ -288,10 +266,6 @@ return {
     end,
   },
 
-  -- ============================================================================
-  -- Linting: only what no language server covers
-  -- ============================================================================
-  -- ESLint/oxlint, Markdown (rumdl), YAML (yamlls) and shellcheck (bashls) run as LSPs.
   {
     'mfussenegger/nvim-lint',
     event = { 'BufReadPost', 'BufNewFile' },
@@ -303,7 +277,6 @@ return {
         go = { 'golangcilint' },
         dockerfile = { 'hadolint' },
       }
-      -- Linters that need a toolchain besides their own binary.
       local needs = { golangcilint = 'go' }
 
       local function runnable(name)
@@ -319,7 +292,6 @@ return {
         return lint.linters_by_ft[vim.bo[bufnr].filetype] or {}
       end
 
-      -- Automatic runs ignore spawn errors; :LintBuffer reports them.
       local function lint_buf(bufnr, manual)
         if not vim.api.nvim_buf_is_valid(bufnr) or vim.bo[bufnr].filetype == 'bigfile' or vim.bo[bufnr].buftype ~= '' then
           return
@@ -332,7 +304,6 @@ return {
         end
       end
 
-      -- One debounce timer per buffer, so a pending lint never hits the wrong buffer.
       local timers = {}
       local group = vim.api.nvim_create_augroup('Linting', { clear = true })
       vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufWritePost', 'InsertLeave' }, {

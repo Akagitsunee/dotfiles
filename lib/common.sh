@@ -5,13 +5,10 @@
 DOTFILES_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 
-# `core` always runs first and owns no links.
-COMPONENTS="core zsh nvim tmux terminal firefox"
-# Language toolchains: only installed when named (`./install.sh go java`).
-OPT_IN_COMPONENTS="go java"
-# Run order for whatever is selected: toolchains before nvim, whose
-# post-install step lets Mason build Go and Java tools.
-COMPONENT_ORDER="core zsh go java nvim tmux terminal firefox"
+# Install order. `core` always runs first and owns no links; go and java come
+# before nvim so its bootstrap finds their runtimes.
+COMPONENTS=(core zsh go java nvim tmux terminal firefox)
+OPT_IN_COMPONENTS=(go java)
 
 # Format: "component|target|source (relative to the repo)"
 LINKS=(
@@ -40,39 +37,41 @@ die() {
 }
 has() { command -v "$1" >/dev/null 2>&1; }
 
-# Fills SELECTED from the arguments (default: every non-opt-in component),
-# in COMPONENT_ORDER. `core` is always included.
 parse_components() {
-  local component requested
+  local component requested defaults=()
+
+  for component in "${COMPONENTS[@]}"; do
+    case " ${OPT_IN_COMPONENTS[*]} " in
+      *" $component "*) ;;
+      *) defaults+=("$component") ;;
+    esac
+  done
 
   case "${1:-}" in
     --list)
-      # shellcheck disable=SC2086 # word splitting of the component lists is intended
-      printf '%s\n' $COMPONENTS
-      # shellcheck disable=SC2086
-      printf '%s (opt-in)\n' $OPT_IN_COMPONENTS
+      printf '%s\n' "${defaults[@]}"
+      printf '%s (opt-in)\n' "${OPT_IN_COMPONENTS[@]}"
       exit 0
       ;;
     -h | --help)
       printf 'Usage: %s [component...]\nComponents: %s\nOpt-in: %s\n' \
-        "$(basename "$0")" "$COMPONENTS" "$OPT_IN_COMPONENTS"
+        "$(basename "$0")" "${defaults[*]}" "${OPT_IN_COMPONENTS[*]}"
       exit 0
       ;;
   esac
 
-  # shellcheck disable=SC2086 # word splitting of the component list is intended
-  [ "$#" -gt 0 ] || set -- $COMPONENTS
+  [ "$#" -gt 0 ] || set -- "${defaults[@]}"
 
   requested=" core "
   for component in "$@"; do
-    case " $COMPONENTS $OPT_IN_COMPONENTS " in
+    case " ${COMPONENTS[*]} " in
       *" $component "*) requested="$requested$component " ;;
-      *) die "Unknown component: $component (valid: $COMPONENTS $OPT_IN_COMPONENTS)" ;;
+      *) die "Unknown component: $component (valid: ${COMPONENTS[*]})" ;;
     esac
   done
 
   SELECTED=()
-  for component in $COMPONENT_ORDER; do
+  for component in "${COMPONENTS[@]}"; do
     case "$requested" in
       *" $component "*) SELECTED+=("$component") ;;
     esac

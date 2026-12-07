@@ -1,9 +1,3 @@
--- Runtimes and the language servers / Mason tools that need them.
---
--- One table decides both what Mason installs and which servers get enabled. A
--- server starts only when its runtime exists and its binary is on $PATH, so a
--- machine without Node, Go or a JDK just has fewer features instead of errors.
--- `:checkhealth utils.toolchain` lists what is missing.
 local M = {}
 
 local mason_root = vim.env.MASON or vim.fs.joinpath(vim.fn.stdpath 'data', 'mason')
@@ -46,15 +40,15 @@ end
 ---@type Runtime[]
 M.runtimes = {
   {
-    name = 'prebuilt', -- Mason downloads a ready binary
+    name = 'prebuilt',
     detect = function()
       return true
     end,
     servers = {
       lua_ls = 'lua-language-server',
-      marksman = 'marksman', -- Markdown links, headings, references
-      rumdl = 'rumdl', -- Markdown lint
-      tombi = 'tombi', -- TOML
+      marksman = 'marksman',
+      rumdl = 'rumdl',
+      tombi = 'tombi',
     },
     tools = { 'stylua', 'shfmt', 'shellcheck', 'hadolint' },
   },
@@ -67,9 +61,9 @@ M.runtimes = {
     servers = {
       angularls = 'ngserver',
       bashls = 'bash-language-server',
-      biome = 'biome', -- only in projects with a biome config
-      eslint = 'vscode-eslint-language-server', -- only in projects with an ESLint config
-      oxlint = 'oxlint', -- everywhere else (after/lsp/oxlint.lua)
+      biome = 'biome',
+      eslint = 'vscode-eslint-language-server',
+      oxlint = 'oxlint',
       cssls = 'vscode-css-language-server',
       graphql = 'graphql-lsp',
       html = 'vscode-html-language-server',
@@ -96,7 +90,6 @@ M.runtimes = {
     hint = 'Install a JDK 21+ (dotfiles installer component `java`, Temurin 21).',
     detect = has_jdk,
     filetypes = { 'java', 'kotlin' },
-    -- jdtls is started by nvim-jdtls from after/ftplugin/java.lua, not vim.lsp.enable.
     servers = { kotlin_lsp = 'intellij-server' },
     tools = { 'jdtls', 'java-debug-adapter', 'java-test', 'google-java-format', 'ktlint' },
   },

@@ -1,12 +1,3 @@
--- ============================================================================
--- Keymaps
--- ============================================================================
--- Leader groups, one job per letter (named for which-key in plugins/ui/interface.lua):
---   b buffers   c code    d debug   f find   g git    l Lazy/Mason   q quit
---   r run       s search/replace    t test   u UI toggles   x problems
--- Keys of lazy-loaded plugins live in their spec (`keys = {...}`), so pressing
--- one loads the plugin. doc/keymaps.md is the cheat sheet.
-
 local keymap = vim.keymap.set
 local opts = { noremap = true, silent = true }
 
@@ -14,9 +5,6 @@ local function desc_opts(description, extra_opts)
   return vim.tbl_extend('force', opts, { desc = description }, extra_opts or {})
 end
 
--- =============================================================================
--- 📦 LAZY & MASON
--- =============================================================================
 keymap('n', '<leader>ll', '<cmd>Lazy<cr>', desc_opts 'Lazy')
 keymap('n', '<leader>lc', '<cmd>Lazy check<cr>', desc_opts 'Check plugin updates')
 keymap('n', '<leader>lu', '<cmd>Lazy update<cr>', desc_opts 'Update plugins')
@@ -25,10 +13,6 @@ keymap('n', '<leader>lp', '<cmd>Lazy profile<cr>', desc_opts 'Startup profile')
 keymap('n', '<leader>ld', '<cmd>Lazy debug<cr>', desc_opts 'Lazy debug')
 keymap('n', '<leader>lm', '<cmd>Mason<cr>', desc_opts 'Mason (servers and tools)')
 
--- =============================================================================
--- 🪟 WINDOWS & BUFFERS
--- =============================================================================
--- <C-h/j/k/l> move between nvim splits and tmux panes (plugins/editor/tmux.lua).
 keymap('n', '<C-Up>', '<cmd>resize -2<cr>', desc_opts 'Decrease window height')
 keymap('n', '<C-Down>', '<cmd>resize +2<cr>', desc_opts 'Increase window height')
 keymap('n', '<C-Left>', '<cmd>vertical resize -2<cr>', desc_opts 'Decrease window width')
@@ -37,7 +21,6 @@ keymap('n', '<C-Right>', '<cmd>vertical resize +2<cr>', desc_opts 'Increase wind
 keymap('n', '<S-l>', '<cmd>bnext<cr>', desc_opts 'Next buffer')
 keymap('n', '<S-h>', '<cmd>bprevious<cr>', desc_opts 'Previous buffer')
 keymap('n', '<leader>bb', '<cmd>buffer #<cr>', desc_opts 'Alternate buffer')
--- Snacks.bufdelete keeps the window layout; :bdelete would close the split too.
 keymap('n', '<leader>bd', function()
   Snacks.bufdelete()
 end, desc_opts 'Close buffer')
@@ -45,31 +28,22 @@ keymap('n', '<leader>bo', function()
   Snacks.bufdelete.other()
 end, desc_opts 'Close other buffers')
 
--- =============================================================================
--- 💾 SAVE & QUIT
--- =============================================================================
 keymap('n', '<leader>w', '<cmd>write<cr>', desc_opts 'Save file')
--- Two keys on purpose: a lone <leader>q used to quit Neovim by accident.
 keymap('n', '<leader>qq', '<cmd>qall<cr>', desc_opts 'Quit Neovim (asks about unsaved files)')
 
 -- =============================================================================
 -- 🔍 SEARCH
 -- =============================================================================
--- Esc clears the search highlight (replaces a searchcount() on every cursor move).
 keymap('n', '<Esc>', '<cmd>nohlsearch<cr><Esc>', desc_opts 'Clear search highlight')
 keymap('n', 'n', 'nzzzv', desc_opts 'Next search result centered')
 keymap('n', 'N', 'Nzzzv', desc_opts 'Previous search result centered')
 keymap('n', '*', '*zzzv', desc_opts 'Search word forward, centered')
 keymap('n', '#', '#zzzv', desc_opts 'Search word backward, centered')
 
--- =============================================================================
--- ✏️ EDITING
--- =============================================================================
 keymap('i', '<C-c>', '<Esc>', desc_opts 'Leave insert mode') -- plain <C-c> skips InsertLeave
 keymap('x', '<', '<gv', desc_opts 'Indent left, keep selection')
 keymap('x', '>', '>gv', desc_opts 'Indent right, keep selection')
 
--- Move lines like JetBrains Alt-Shift-Up/Down; visual J (join) and K stay Vim's.
 keymap('n', '<M-j>', '<cmd>move .+1<cr>==', desc_opts 'Move line down')
 keymap('n', '<M-k>', '<cmd>move .-2<cr>==', desc_opts 'Move line up')
 keymap('x', '<M-j>', ":move '>+1<cr>gv=gv", desc_opts 'Move lines down')
@@ -79,12 +53,7 @@ keymap('n', '<C-d>', '<C-d>zz', desc_opts 'Half page down, centered')
 keymap('n', '<C-u>', '<C-u>zz', desc_opts 'Half page up, centered')
 keymap('n', '<leader>P', 'o<Esc>O<Esc>p', desc_opts 'Paste on its own line, padded')
 
--- =============================================================================
--- 🖥️ TERMINAL
--- =============================================================================
--- JetBrains Alt-F12. Some terminals send <C-/> as <C-_>, and inside tmux
--- Alt-F12 arrives as <F60>. In the terminal a double <Esc> goes to normal
--- mode (snacks); a single one reaches the program at once.
+-- Some terminals send <C-/> as <C-_>, and inside tmux Alt-F12 arrives as <F60>.
 local function toggle_terminal()
   Snacks.terminal(nil, { cwd = Snacks.git.get_root() or vim.uv.cwd() })
 end
@@ -93,13 +62,6 @@ for _, lhs in ipairs { '<C-/>', '<C-_>', '<M-F12>', '<F60>' } do
   keymap('t', lhs, '<cmd>close<cr>', desc_opts 'Hide terminal')
 end
 
--- =============================================================================
--- 🎯 LSP KEYMAPS
--- =============================================================================
--- Global, each guarded by the LSP method it needs: a buffer without a server
--- that supports it gets an info note instead of an error toast or, for the
--- leader keys, Vim's change operator. These also replace Nvim 0.12's own
--- grr/gri/grn/gra/grt/grx/gO, which raise errors there.
 local function lsp_note(method)
   local ft = vim.bo.filetype ~= '' and vim.bo.filetype or 'this buffer'
   local names = vim.tbl_map(function(c)
@@ -130,7 +92,6 @@ local function picker(name)
 end
 
 local function code_action()
-  -- vtsls lists a dozen refactors marked disabled; they cannot be applied.
   vim.lsp.buf.code_action {
     filter = function(action)
       return not action.disabled
@@ -142,8 +103,6 @@ local function organize_imports()
   vim.lsp.buf.code_action { context = { only = { 'source.organizeImports' }, diagnostics = {} }, apply = true }
 end
 
--- K: a doc tool chosen by the ftplugin (:help in Vim script, zsh's run-help)
--- wins, then hover, then :help for Lua (Neovim's API) and man pages for shell.
 local function hover()
   local ft = vim.bo.filetype
   if vim.api.nvim_get_option_value('keywordprg', { scope = 'local' }) ~= '' then
@@ -163,57 +122,48 @@ local function hover()
 end
 keymap('n', 'K', hover, desc_opts 'Hover documentation')
 
--- { modes, keys, method, action, description, fallback }
 -- stylua: ignore
 local lsp_keys = {
-  -- Navigation through Snacks pickers (a single result jumps straight there)
-  { 'n', { 'gd' }, 'textDocument/definition', picker 'lsp_definitions', 'Go to definition', function() vim.cmd 'normal! gd' end },
-  { 'n', { 'gy' }, 'textDocument/typeDefinition', picker 'lsp_type_definitions', 'Go to type definition' },
-  { 'n', { '<leader>cu' }, 'textDocument/references', picker 'lsp_references', 'Find usages' },
-  { 'n', { '<leader>ci' }, 'textDocument/implementation', picker 'lsp_implementations', 'Implementations' },
-  { 'n', { '<leader>cs' }, 'textDocument/documentSymbol', picker 'lsp_symbols', 'Document symbols' },
-  { 'n', { '<leader>cS' }, 'workspace/symbol', picker 'lsp_workspace_symbols', 'Workspace symbols' },
-  { 'n', { '<leader>ch' }, 'textDocument/prepareCallHierarchy', picker 'lsp_incoming_calls', 'Incoming calls' },
-  { 'n', { '<leader>cH' }, 'textDocument/prepareCallHierarchy', picker 'lsp_outgoing_calls', 'Outgoing calls' },
-  -- Refactoring, with the JetBrains keys beside the leader ones (some terminals send Shift-F6 as F18)
-  { 'n', { '<S-F6>', '<F18>', '<leader>cr', 'grn' }, 'textDocument/rename', vim.lsp.buf.rename, 'Rename symbol' },
-  { { 'n', 'x' }, { '<M-CR>', '<leader>ca', 'gra' }, 'textDocument/codeAction', code_action, 'Code action' },
-  { 'n', { '<C-M-o>', '<leader>co' }, 'textDocument/codeAction', organize_imports, 'Organize imports' },
-  { 'n', { '<leader>cc', 'grx' }, 'textDocument/codeLens', vim.lsp.codelens.run, 'Run code lens' },
-  -- Nvim's defaults, kept on their own functions
-  { 'n', { 'grr' }, 'textDocument/references', vim.lsp.buf.references, 'References' },
-  { 'n', { 'gri' }, 'textDocument/implementation', vim.lsp.buf.implementation, 'Implementations' },
-  { 'n', { 'grt' }, 'textDocument/typeDefinition', vim.lsp.buf.type_definition, 'Type definition' },
-  { 'n', { 'gO' }, 'textDocument/documentSymbol', vim.lsp.buf.document_symbol, 'Document symbols (loclist)' },
+  { mode = 'n', keys = { 'gd' }, method = 'textDocument/definition', action = picker 'lsp_definitions', desc = 'Go to definition', fallback = function() vim.cmd 'normal! gd' end },
+  { mode = 'n', keys = { 'gy' }, method = 'textDocument/typeDefinition', action = picker 'lsp_type_definitions', desc = 'Go to type definition' },
+  { mode = 'n', keys = { '<leader>cu' }, method = 'textDocument/references', action = picker 'lsp_references', desc = 'Find usages' },
+  { mode = 'n', keys = { '<leader>ci' }, method = 'textDocument/implementation', action = picker 'lsp_implementations', desc = 'Implementations' },
+  { mode = 'n', keys = { '<leader>cs' }, method = 'textDocument/documentSymbol', action = picker 'lsp_symbols', desc = 'Document symbols' },
+  { mode = 'n', keys = { '<leader>cS' }, method = 'workspace/symbol', action = picker 'lsp_workspace_symbols', desc = 'Workspace symbols' },
+  { mode = 'n', keys = { '<leader>ch' }, method = 'textDocument/prepareCallHierarchy', action = picker 'lsp_incoming_calls', desc = 'Incoming calls' },
+  { mode = 'n', keys = { '<leader>cH' }, method = 'textDocument/prepareCallHierarchy', action = picker 'lsp_outgoing_calls', desc = 'Outgoing calls' },
+  -- Some terminals send Shift-F6 as F18.
+  { mode = 'n', keys = { '<S-F6>', '<F18>', '<leader>cr', 'grn' }, method = 'textDocument/rename', action = vim.lsp.buf.rename, desc = 'Rename symbol' },
+  { mode = { 'n', 'x' }, keys = { '<M-CR>', '<leader>ca', 'gra' }, method = 'textDocument/codeAction', action = code_action, desc = 'Code action' },
+  { mode = 'n', keys = { '<C-M-o>', '<leader>co' }, method = 'textDocument/codeAction', action = organize_imports, desc = 'Organize imports' },
+  { mode = 'n', keys = { '<leader>cc', 'grx' }, method = 'textDocument/codeLens', action = vim.lsp.codelens.run, desc = 'Run code lens' },
+  { mode = 'n', keys = { 'grr' }, method = 'textDocument/references', action = vim.lsp.buf.references, desc = 'References' },
+  { mode = 'n', keys = { 'gri' }, method = 'textDocument/implementation', action = vim.lsp.buf.implementation, desc = 'Implementations' },
+  { mode = 'n', keys = { 'grt' }, method = 'textDocument/typeDefinition', action = vim.lsp.buf.type_definition, desc = 'Type definition' },
+  { mode = 'n', keys = { 'gO' }, method = 'textDocument/documentSymbol', action = vim.lsp.buf.document_symbol, desc = 'Document symbols (loclist)' },
 }
 for _, k in ipairs(lsp_keys) do
-  local action = lsp_action(k[3], k[4], k[6])
-  for _, lhs in ipairs(k[2]) do
-    keymap(k[1], lhs, action, desc_opts(k[5]))
+  local action = lsp_action(k.method, k.action, k.fallback)
+  for _, lhs in ipairs(k.keys) do
+    keymap(k.mode, lhs, action, desc_opts(k.desc))
   end
 end
 
--- Snacks renames the file and tells any attached server, so it needs none.
 keymap('n', '<leader>cR', function()
   Snacks.rename.rename_file()
 end, desc_opts 'Rename file')
 
--- Diagnostics also come from nvim-lint, so this one stays global.
 keymap('n', '<leader>cd', vim.diagnostic.open_float, desc_opts 'Line diagnostics')
 
 -- =============================================================================
 -- 🔧 FORMATTING & LINTING
 -- =============================================================================
 
--- <leader>cf / <M-L> reformat lives with conform in plugins/tools/formatting.lua.
 keymap('n', '<leader>cl', '<cmd>LintBuffer<cr>', desc_opts 'Lint current buffer')
 
 -- Show linter info for current filetype
 keymap('n', '<leader>cL', '<cmd>LintInfo<cr>', desc_opts 'Show linter info')
 
--- =============================================================================
--- 🌈 UI TOGGLES
--- =============================================================================
 keymap('n', '<leader>uc', function()
   _G.pick_base46_theme()
 end, desc_opts 'Pick theme')

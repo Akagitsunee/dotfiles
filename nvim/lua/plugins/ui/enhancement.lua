@@ -1,8 +1,3 @@
--- ============================================================================
--- Editing aids
--- ============================================================================
--- Colour swatches come from core LSP document colors (cssls, tailwindcss, ...),
--- which 0.12 enables by default; indent guides come from snacks.indent.
 return {
   {
     'folke/zen-mode.nvim',

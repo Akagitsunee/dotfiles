@@ -4,7 +4,7 @@
 _G.config = {
   -- 🎨 VISUAL DESIGN
   ui = {
-    border = 'rounded', -- Plugin floats (Mason, Lazy, diagnostics); core floats use winborder
+    border = 'rounded',
     -- Keep floats fully opaque: with blend > 0 the blank cells of a float let the
     -- text underneath bleed through (pickers, Lazy, which-key, completion menu).
     blend = 0, -- Popup (pum) blend amount
@@ -31,7 +31,7 @@ _G.config = {
   -- 📐 SPACING & LAYOUT
   layout = {
     indent_size = 2, -- Global indentation
-    scroll_context = 10, -- scrolloff
+    scroll_context = 10,
   },
 
   -- 🎯 ICONS & SYMBOLS (Consistent across all plugins)
@@ -143,7 +143,6 @@ _G.config = {
 
   -- 🎭 THEME SETTINGS
   theme = {
-    -- The base46 theme itself lives in lua/nvconfig.lua.
     transparent_background = false,
   },
 }
