@@ -45,6 +45,7 @@ M.runtimes = {
       return true
     end,
     servers = {
+      lemminx = 'lemminx',
       lua_ls = 'lua-language-server',
       marksman = 'marksman',
       rumdl = 'rumdl',

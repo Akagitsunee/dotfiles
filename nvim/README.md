@@ -54,7 +54,7 @@ Optional. Each one turns features on when it is installed and nothing breaks wit
 | `tree-sitter` CLI | building treesitter parsers |
 | `lazygit` | <kbd>Space</kbd> <kbd>g</kbd> <kbd>g</kbd> |
 
-Lua, Markdown, TOML, shell and Docker tooling needs no runtime: Mason downloads ready binaries.
+Lua, Markdown, TOML, XML, shell and Docker tooling needs no runtime: Mason downloads ready binaries.
 `:checkhealth utils.toolchain` shows what was found and what is turned off. After you install
 a runtime, restart Neovim: Mason installs the matching servers and tools on its own.
 
