@@ -70,8 +70,15 @@ function M.install_missing()
   end
   local ts = require 'nvim-treesitter'
   local installed = ts.get_installed()
+  local queries = require('nvim-treesitter.config').get_install_dir 'queries'
+  -- A query folder is a link into the plugin that installed it; a reinstall from
+  -- another plugin directory (a test NVIM_APPNAME, say) leaves it dangling.
+  local function dangling(lang)
+    local dir = vim.fs.joinpath(queries, lang)
+    return vim.uv.fs_lstat(dir) ~= nil and vim.uv.fs_stat(dir) == nil
+  end
   local missing = vim.tbl_filter(function(lang)
-    return not vim.list_contains(installed, lang)
+    return not vim.list_contains(installed, lang) or dangling(lang)
   end, parsers)
   if #missing == 0 then
     return
@@ -98,7 +105,7 @@ function M.install_missing()
     end
   end
   progress(('Installing %d parsers'):format(#missing))
-  running = ts.install(missing)
+  running = ts.install(missing, { force = true })
   running:await(vim.schedule_wrap(function()
     running = nil
     Logger.info = info
