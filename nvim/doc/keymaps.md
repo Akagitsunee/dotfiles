@@ -182,6 +182,8 @@ shortcut off in System Settings > Keyboard > Keyboard Shortcuts.
 | `<leader>uz` | Zen mode |
 | `<leader>ur` / `<leader>uw` / `<leader>us` | Relative numbers / line wrap / spell checking |
 | `<leader>uo` | Keep the cursor centered |
+| `<leader>um` | Markdown reading / edit mode (Markdown buffers; files open in reading mode) |
+| `<leader>up` | Light paper page on / off (Markdown buffers; on in reading mode) |
 | `<leader>uh` / `<leader>ud` | Inlay hints / inline diagnostics |
 | `<leader>uf` / `<leader>uF` | Format on save, everywhere / this buffer |
 | `<leader>un` / `<leader>uN` | Notification history / dismiss notifications |

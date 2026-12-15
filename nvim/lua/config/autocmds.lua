@@ -189,7 +189,7 @@ autocmd('TermOpen', {
 
 autocmd('FileType', {
   group = groups.general,
-  pattern = { 'markdown', 'text', 'gitcommit' },
+  pattern = { 'text', 'gitcommit' },
   desc = 'Spell checking for prose',
   callback = function()
     vim.opt_local.spell = true
@@ -246,6 +246,44 @@ vim.diagnostic.config {
   severity_sort = true,
   update_in_insert = false,
 }
+
+-- ============================================================================
+-- 📖 MARKDOWN READING MODE
+-- ============================================================================
+
+local reading_options = { wrap = true, number = false, relativenumber = false, signcolumn = 'no', showbreak = 'NONE' }
+
+local function set_markdown_reading(reading)
+  for name, value in pairs(reading_options) do
+    if reading then
+      vim.wo[0][0][name] = value
+    else
+      vim.wo[0][0][name] = vim.go[name]
+    end
+  end
+  vim.wo[0][0].spell = not reading
+  vim.diagnostic.enable(not reading, { bufnr = 0 })
+  require('utils.paper').set(reading)
+  vim.b.markdown_reading = reading
+end
+
+autocmd('BufWinEnter', {
+  group = groups.general,
+  desc = 'Open Markdown files in reading mode',
+  callback = function(args)
+    if vim.bo[args.buf].filetype ~= 'markdown' or not is_file_buffer(args.buf) or vim.b[args.buf].markdown_reading ~= nil then
+      return
+    end
+    set_markdown_reading(true)
+    vim.keymap.set('n', '<leader>um', function()
+      set_markdown_reading(not vim.b.markdown_reading)
+      vim.notify(vim.b.markdown_reading and 'Reading mode' or 'Edit mode', vim.log.levels.INFO, { title = 'Markdown' })
+    end, { buffer = args.buf, desc = 'Toggle Markdown reading / edit mode' })
+    vim.keymap.set('n', '<leader>up', function()
+      require('utils.paper').set(not vim.b.paper)
+    end, { buffer = args.buf, desc = 'Toggle light paper page' })
+  end,
+})
 
 -- JetBrains-style file tabs (utils/tabs.lua) along the top of every file window.
 local tabs_group = vim.api.nvim_create_augroup('EditorTabs', { clear = true })

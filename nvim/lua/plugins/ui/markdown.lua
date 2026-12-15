@@ -18,6 +18,11 @@ return {
         ignore = { code_background = true, indent = true, sign = true, virtual_lines = true },
       },
       completions = { lsp = { enabled = true } },
+      on = {
+        render = function(ctx)
+          require('utils.paper').sync(ctx.win)
+        end,
+      },
 
       heading = {
         position = 'inline',
