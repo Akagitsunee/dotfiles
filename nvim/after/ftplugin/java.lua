@@ -4,7 +4,7 @@ if not toolchain.has 'java' or vim.fn.executable 'jdtls' == 0 then
 end
 
 -- The whole build, because jdtls knows only the modules below its root.
-local root = require('utils.jvm_project').root(vim.api.nvim_buf_get_name(0)) or vim.fs.root(0, '.git') or vim.fn.getcwd()
+local root = require('utils.jvm_project').build_root(vim.api.nvim_buf_get_name(0)) or vim.fs.root(0, '.git') or vim.fn.getcwd()
 
 local workspace = vim.fs.joinpath(vim.fn.stdpath 'cache', 'jdtls', vim.fs.basename(root) .. '-' .. vim.fn.sha256(root):sub(1, 8))
 

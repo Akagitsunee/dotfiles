@@ -1,6 +1,7 @@
 local toolchain = require 'utils.toolchain'
 
 local js_filetypes = { 'javascript', 'javascriptreact', 'typescript', 'typescriptreact', 'vue', 'svelte' }
+local component_filetypes = { 'vue', 'svelte' }
 
 local skip_files = { '<node_internals>/**', '**/node_modules/**' }
 
@@ -97,8 +98,7 @@ local function setup_js(dap)
       },
     }
 
-    -- A component runs in the browser or in the test that mounts it.
-    if vim.list_contains({ 'vue', 'svelte' }, vim.bo[bufnr].filetype) then
+    if vim.list_contains(component_filetypes, vim.bo[bufnr].filetype) then
       return configs
     end
 
@@ -196,7 +196,6 @@ local function with_input(prompt, set)
 end
 
 local keys = {
-  -- JetBrains
   { '<F7>', dap_call 'step_into', desc = 'Step into' },
   { '<F8>', dap_call 'step_over', desc = 'Step over' },
   { '<S-F8>', dap_call 'step_out', desc = 'Step out' },
@@ -206,7 +205,6 @@ local keys = {
   { '<C-F8>', dap_call 'toggle_breakpoint', desc = 'Toggle breakpoint' },
   { '<C-F2>', dap_call 'terminate', desc = 'Stop debugging' },
   { '<M-F8>', view_call 'hover', desc = 'Evaluate expression', mode = { 'n', 'x' } },
-  -- <leader>d
   { '<leader>dc', dap_call 'continue', desc = 'Continue / start' },
   { '<leader>dl', dap_call 'run_last', desc = 'Run last' },
   { '<leader>dC', dap_call 'run_to_cursor', desc = 'Run to cursor' },
@@ -279,9 +277,6 @@ return {
         },
         virtual_text = { enabled = true, position = 'eol' },
       }
-      -- The view opens with a session and stays open after it ends, so a
-      -- panic or failed assertion in the console is still there to read.
-      -- Kotlin test runs are sessions without debugging and leave it closed.
       dap.listeners.before.event_initialized['open-view'] = function(session)
         if not session.config.noDebug then
           require('dap-view').open()
@@ -293,7 +288,6 @@ return {
         require('utils.kotlin').setup_dap(dap)
       end
 
-      -- dap-go's own configurations cover file, package and test debugging.
       if toolchain.has 'go' and vim.fn.executable 'dlv' == 1 then
         require('dap-go').setup()
       end

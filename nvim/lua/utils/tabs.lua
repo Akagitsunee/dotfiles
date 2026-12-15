@@ -94,7 +94,6 @@ function M.render()
       parts[#parts + 1] = render_tab(tabs[i], i == current and tabs[i].buf == current_buf)
     end
   end
-  -- Tabs that didn't fit: <leader>fb lists them all.
   local hidden = #tabs - (last - first + 1)
   if hidden > 0 then
     parts[#parts + 1] = '%=%#IslandsTab#+' .. hidden .. ' '

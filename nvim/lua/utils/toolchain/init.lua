@@ -33,10 +33,10 @@ end
 ---@class Runtime
 ---@field name string
 ---@field detect fun(): boolean
----@field hint? string How to get it, shown by :checkhealth
----@field filetypes? string[] Detect lazily, when one of these filetypes opens
----@field servers table<string, string> lspconfig name -> binary it runs
----@field tools string[] Mason packages: formatters, linters, debug adapters
+---@field hint? string
+---@field detect_on_filetypes? string[]
+---@field servers table<string, string>
+---@field tools string[]
 
 ---@type Runtime[]
 M.runtimes = {
@@ -91,7 +91,7 @@ M.runtimes = {
     name = 'java',
     hint = 'Install a JDK 21+ (dotfiles installer component `java`, Temurin 21).',
     detect = has_jdk,
-    filetypes = { 'java', 'kotlin' },
+    detect_on_filetypes = { 'java', 'kotlin' },
     servers = { kotlin_lsp = 'intellij-server' },
     tools = { 'jdtls', 'java-debug-adapter', 'java-test', 'google-java-format', 'ktlint' },
   },
@@ -108,7 +108,6 @@ M.runtimes = {
 
 local found = {} ---@type table<string, boolean>
 
---- Whether a runtime is installed. Detected once per session.
 ---@param name string
 function M.has(name)
   if found[name] == nil then
@@ -121,7 +120,6 @@ function M.has(name)
   return found[name]
 end
 
---- lspconfig names of the servers Mason should install on this machine.
 function M.servers()
   local names = {}
   for _, rt in ipairs(M.runtimes) do
@@ -132,7 +130,6 @@ function M.servers()
   return names
 end
 
---- Mason packages (non-servers) to install on this machine.
 function M.tools()
   local names = {}
   for _, rt in ipairs(M.runtimes) do
@@ -159,15 +156,12 @@ local function enable_runtime(rt)
   end
 end
 
---- Enable every server whose runtime and binary exist. Safe to call again,
---- e.g. after Mason finished installing something.
 function M.enable_servers()
   for _, rt in ipairs(M.runtimes) do
-    if rt.filetypes and found[rt.name] == nil then
-      -- Detection is slow (spawns a process): wait for a buffer that needs it.
+    if rt.detect_on_filetypes and found[rt.name] == nil then
       vim.api.nvim_create_autocmd('FileType', {
         group = vim.api.nvim_create_augroup('toolchain.' .. rt.name, { clear = true }),
-        pattern = rt.filetypes,
+        pattern = rt.detect_on_filetypes,
         once = true,
         callback = function()
           enable_runtime(rt)

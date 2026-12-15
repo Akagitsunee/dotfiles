@@ -9,6 +9,7 @@ local function has_jdk()
 end
 
 local FIX_ALL_KINDS = { eslint = 'source.fixAll.eslint', oxlint = 'source.fixAll.oxc' }
+local FIX_ALL_TIMEOUT_MS = 3000
 
 local function fix_all_client(bufnr)
   for _, client in ipairs(vim.lsp.get_clients { bufnr = bufnr, method = 'textDocument/codeAction' }) do
@@ -87,13 +88,12 @@ local lsp_fix_all = {
       end
       finish(nil, #edits > 0 and apply_text_edits(lines, edits, client.offset_encoding) or lines)
     end, ctx.buf)
-    -- A busy server (ESLint still loading) must not stall the formatter behind it.
     vim.defer_fn(function()
       if not done and request_id then
         client:cancel_request(request_id)
       end
       finish(nil, lines)
-    end, 3000)
+    end, FIX_ALL_TIMEOUT_MS)
   end,
 }
 
@@ -101,16 +101,13 @@ local lsp_fix_all = {
 -- Formatter selection: the project's config wins
 -- ============================================================================
 
--- Global style for files outside a configured project, shared by prettierd and oxfmt.
--- It sets printWidth explicitly because the two tools default to 80 and 100.
+-- prettierrc.json sets printWidth because prettierd and oxfmt default to 80 and 100.
 local DEFAULT_STYLE = vim.fn.stdpath 'config' .. '/prettierrc.json'
 
 -- oxfmt's own config files. conform also counts vite.config.*, which only Vite+
 -- uses for formatting; in a plain Vite project that dropped DEFAULT_STYLE.
 local OXFMT_CONFIGS = { '.oxfmtrc.json', '.oxfmtrc.jsonc', 'oxfmt.config.ts', 'oxfmt.config.mts' }
 
--- Prettier config (.prettierrc*, prettier.config.*, package.json "prettier") -> prettierd,
--- biome.json(c) -> biome, otherwise nil. conform's own root detection decides.
 local function project_formatter(bufnr)
   local conform = require 'conform'
   for _, name in ipairs { 'prettierd', 'biome' } do
@@ -141,8 +138,7 @@ local formatters_by_ft = {
   sh = { 'shfmt' },
   bash = { 'shfmt' },
   svelte = svelte,
-  -- Anything else: language server formatting if one is attached, else trim whitespace.
-  -- Diffs keep theirs: a context line can be a single space.
+  -- A context line in a diff can be a single space.
   ['_'] = function(bufnr)
     if vim.bo[bufnr].filetype == 'diff' then
       return {}
@@ -192,7 +188,6 @@ local function toggle_format(buffer_only)
   vim.notify(('Format on save %s (%s)'):format(state and 'on' or 'off', scope), vim.log.levels.INFO, { title = 'Formatting' })
 end
 
--- Formats the visual selection in visual mode, else the whole buffer.
 local function reformat()
   require('conform').format { async = true }
 end

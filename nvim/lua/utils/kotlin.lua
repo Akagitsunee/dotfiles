@@ -21,7 +21,6 @@ function M.execute(client, command, argument, callback)
   client:request('workspace/executeCommand', { command = command, arguments = { argument } }, callback)
 end
 
----A launch that builds the module of `file` first.
 ---@param file string
 ---@param config table
 ---@return dap.Configuration
@@ -46,7 +45,7 @@ local function main_configs(bufnr)
   if vim.bo[bufnr].filetype ~= 'kotlin' then
     return {}
   end
-  local root = project.root(vim.api.nvim_buf_get_name(bufnr))
+  local root = project.build_root(vim.api.nvim_buf_get_name(bufnr))
   if not root then
     return {}
   end

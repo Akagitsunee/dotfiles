@@ -108,13 +108,10 @@ return {
         start_delay = 3000,
         debounce_hours = 8,
       }
-      -- The plugin normally triggers itself off a VimEnter autocmd registered in its
-      -- plugin/ script, but since we lazy-load on VeryLazy (which fires after VimEnter
-      -- has already passed), that autocmd never runs. Trigger it ourselves instead.
+      -- The plugin starts itself on VimEnter, which has passed when it is lazy-loaded.
       require('mason-tool-installer').run_on_start()
     end,
   },
-  -- Problems panel and symbol outline
   {
     'folke/trouble.nvim',
     dependencies = { 'nvim-tree/nvim-web-devicons' },

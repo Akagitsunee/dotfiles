@@ -7,7 +7,6 @@ local quiet = '#ABABAB'
 local faint = '#D6D6D6'
 local link = '#2F6FB5'
 
----Prose groups styled after a plain light Markdown preview; everything else is the dark theme remapped.
 local style = {
   Normal = { fg = ink, bg = page },
   NormalNC = { fg = ink, bg = page },
@@ -87,7 +86,7 @@ local function warm_if_grey(h, s)
   return h, s
 end
 
----@param dark_page_l number lightness of the dark theme's Normal background
+---@param dark_page_l number
 local function surface(rgb, dark_page_l)
   local h, s, l = to_hsl(rgb)
   h, s = warm_if_grey(h, s)
@@ -108,7 +107,6 @@ end
 
 local translated = {} ---@type table<string, true>
 
----The definition the paper window ends up using: its own namespace first, then global, following links.
 local function resolve(name)
   for _ = 1, 20 do
     local hl = vim.api.nvim_get_hl(ns, { name = name })
@@ -151,7 +149,7 @@ local function translate(name, hl, dark_page_l)
   def.fg = hl.fg and text(hl.fg, dark_page_l)
   def.bg = hl.bg and surface(hl.bg, dark_page_l)
   def.sp = hl.sp and text(hl.sp, dark_page_l)
-  pcall(vim.api.nvim_set_hl, ns, name, def)
+  vim.api.nvim_set_hl(ns, name, def)
 end
 
 local function dark_page_lightness()
@@ -203,7 +201,6 @@ local function update_cursor()
   vim.o.guicursor = M.is_on(0) and cursor_shapes or default_guicursor
 end
 
----Turns the light page on or off for the current buffer in the current window.
 function M.set(on)
   if on then
     build()

@@ -1,6 +1,3 @@
-# Islands Dark: JetBrains' Islands Dark for the terminal, to match Neovim's
-# islands_dark theme (nvim/lua/themes/islands_dark.lua) and the Claude Code
-# theme in claude/themes/islands-dark.json. Background = the editor colour.
 background = #1E1F22
 foreground = #BCBEC4
 cursor-color = #CED0D6

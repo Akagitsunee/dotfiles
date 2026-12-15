@@ -88,7 +88,7 @@ M.polish_hl = {
   },
   syntax = {
     Boolean = { fg = keyword },
-    Include = { fg = keyword }, -- import, export, from
+    Include = { fg = keyword },
     Constant = { fg = field },
     Identifier = { fg = text },
     Repeat = { fg = keyword },
@@ -103,13 +103,13 @@ M.polish_hl = {
   treesitter = {
     ['@variable'] = { fg = text },
     ['@variable.parameter'] = { fg = text },
-    ['@variable.builtin'] = { fg = keyword }, -- this, self
+    ['@variable.builtin'] = { fg = keyword },
     ['@variable.member'] = { fg = field },
     ['@variable.member.key'] = { fg = field },
     ['@property'] = { fg = field },
     ['@module'] = { fg = text },
     ['@constant'] = { fg = field, italic = true },
-    ['@constant.builtin'] = { fg = keyword }, -- nil, null, undefined
+    ['@constant.builtin'] = { fg = keyword },
     ['@constant.macro'] = { fg = field },
     ['@boolean'] = { fg = keyword },
     ['@string.escape'] = { fg = keyword },
@@ -121,17 +121,17 @@ M.polish_hl = {
     ['@keyword.exception'] = { fg = keyword },
     ['@keyword.directive'] = { fg = keyword },
     ['@type'] = { fg = text },
-    ['@type.builtin'] = { fg = keyword }, -- string, number, int: keywords in JetBrains
+    ['@type.builtin'] = { fg = keyword },
     ['@type.definition'] = { fg = text },
     ['@constructor'] = { fg = text },
-    ['@attribute'] = { fg = '#B3AE60' }, -- decorators and annotations
+    ['@attribute'] = { fg = '#B3AE60' },
     ['@function.macro'] = { fg = '#56A8F5' },
     ['@label'] = { fg = '#32B8AF' },
     ['@tag'] = { fg = '#D5B778' },
     ['@tag.builtin'] = { fg = '#D5B778' },
     ['@tag.delimiter'] = { fg = '#D5B778' },
     ['@tag.attribute'] = { fg = text },
-    ['@punctuation.special'] = { fg = keyword }, -- ${ } in template strings
+    ['@punctuation.special'] = { fg = keyword },
     ['@comment.documentation'] = { fg = '#5F826B', italic = true },
     ['@markup.heading'] = { fg = keyword, bold = true },
     ['@markup.raw'] = { fg = text },
@@ -153,7 +153,7 @@ M.polish_hl = {
     ['@lsp.type.boolean'] = { fg = keyword },
     ['@lsp.type.selfKeyword'] = { fg = keyword },
     ['@lsp.typemod.variable.static'] = { fg = field, italic = true },
-    ['@lsp.typemod.variable.defaultLibrary'] = { fg = field, italic = true }, -- console, vim
+    ['@lsp.typemod.variable.defaultLibrary'] = { fg = field, italic = true },
   },
 }
 

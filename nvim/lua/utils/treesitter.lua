@@ -63,8 +63,7 @@ end
 
 local running
 
----Installs missing parsers and rebuilds outdated ones in the background.
----@return table? task the running install (nvim-treesitter async task), nil when there is nothing to do
+---@return async.Task?
 function M.install_missing()
   if running then
     return running

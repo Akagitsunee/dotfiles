@@ -71,8 +71,8 @@ local function lsp_note(method)
   vim.notify(msg, vim.log.levels.INFO, { title = 'LSP' })
 end
 
----@param method string LSP method the action needs
----@param fallback? fun() Used instead of the note when no server supports it
+---@param method string
+---@param fallback? fun()
 local function lsp_action(method, fn, fallback)
   return function()
     if #vim.lsp.get_clients { bufnr = 0, method = method } > 0 then

@@ -41,7 +41,7 @@ autocmd('FileType', {
   end,
 })
 
-local explorer_group = vim.api.nvim_create_augroup('ExplorerOnFirstFile', { clear = true })
+local explorer_group = augroup('ExplorerOnFirstFile', { clear = true })
 
 local function open_explorer_for_first_file()
   local win = vim.api.nvim_get_current_win()
@@ -69,14 +69,14 @@ local function open_explorer_for_first_file()
   end
 end
 
-vim.api.nvim_create_autocmd('VimEnter', {
+autocmd('VimEnter', {
   group = explorer_group,
   desc = 'Open the explorer next to a file given on the command line',
   callback = function()
     vim.schedule(open_explorer_for_first_file)
   end,
 })
-vim.api.nvim_create_autocmd('BufWinEnter', {
+autocmd('BufWinEnter', {
   group = explorer_group,
   desc = 'Open the explorer next to the first file opened',
   callback = function()
@@ -137,7 +137,7 @@ autocmd({ 'FocusGained', 'BufEnter', 'CursorHold' }, {
   group = groups.files,
   desc = 'Reload files changed outside Neovim',
   callback = function()
-    -- :checktime throws E11 inside the command-line window (q:, q/) and in cmdline mode.
+    -- :checktime throws E11 inside the command-line window (q:, q/).
     if vim.fn.getcmdwintype() == '' and vim.fn.mode() ~= 'c' then
       vim.cmd 'checktime'
     end
@@ -206,9 +206,9 @@ autocmd('FileType', {
   end,
 })
 
-local reload_group = vim.api.nvim_create_augroup('ConfigHotReload', { clear = true })
+local reload_group = augroup('ConfigHotReload', { clear = true })
 
-vim.api.nvim_create_autocmd('BufWritePost', {
+autocmd('BufWritePost', {
   group = reload_group,
   pattern = { '*/config/globals.lua', '*/config/options.lua' },
   callback = function()
@@ -229,8 +229,6 @@ vim.api.nvim_create_autocmd('BufWritePost', {
 -- 🔍 DIAGNOSTICS
 -- ============================================================================
 
--- Diagnostics (LSP and nvim-lint): inline text on the cursor line only, the
--- rest stays in signs, underlines and the float.
 vim.diagnostic.config {
   virtual_text = { current_line = true },
   underline = true,
@@ -285,9 +283,8 @@ autocmd('BufWinEnter', {
   end,
 })
 
--- JetBrains-style file tabs (utils/tabs.lua) along the top of every file window.
-local tabs_group = vim.api.nvim_create_augroup('EditorTabs', { clear = true })
-vim.api.nvim_create_autocmd({ 'BufWinEnter', 'FileType' }, {
+local tabs_group = augroup('EditorTabs', { clear = true })
+autocmd({ 'BufWinEnter', 'FileType' }, {
   group = tabs_group,
   desc = 'Show the file tabs on file windows only',
   callback = function()
@@ -299,7 +296,7 @@ vim.api.nvim_create_autocmd({ 'BufWinEnter', 'FileType' }, {
     vim.wo[win].winbar = is_file and "%{%v:lua.require'utils.tabs'.render()%}" or ''
   end,
 })
-vim.api.nvim_create_autocmd({ 'BufAdd', 'BufDelete', 'BufModifiedSet' }, {
+autocmd({ 'BufAdd', 'BufDelete', 'BufModifiedSet' }, {
   group = tabs_group,
   desc = 'Redraw the file tabs when buffers come, go or change',
   callback = function()

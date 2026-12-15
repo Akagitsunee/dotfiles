@@ -1,4 +1,3 @@
--- neotest-java with corrections for mixed projects and for a jdtls that is still starting.
 local nio = require 'nio'
 local project = require 'utils.jvm_project'
 
@@ -9,7 +8,7 @@ local JDTLS_TIMEOUT_MS = 60000
 local is_test_file = M.is_test_file
 local build_spec = M.build_spec
 
--- It looks at the name only and takes GreeterTest.kt too.
+-- neotest-java ignores the extension and takes GreeterTest.kt too.
 function M.is_test_file(path)
   return path:find '%.java$' ~= nil and is_test_file(path)
 end
@@ -30,13 +29,13 @@ local function knows_module(client, module)
   return answered.wait()
 end
 
----It asks jdtls for the module's JDK and waits forever when the answer is an error,
+---neotest-java asks jdtls for the module's JDK and waits forever when the answer is an error,
 ---as it is until jdtls has imported the project.
 ---@async
 ---@param path string
 local function wait_for_jdtls(path)
   nio.scheduler()
-  local module = project.module(path)
+  local module = project.nearest_module(path)
   local deadline = vim.uv.now() + JDTLS_TIMEOUT_MS
   while module and vim.uv.now() < deadline do
     local client = vim.lsp.get_clients({ name = 'jdtls' })[1]

@@ -56,7 +56,7 @@ return {
         table.insert(crumbs, 1, vim.fs.basename(root))
         while #crumbs > 3 and vim.fn.strdisplaywidth(table.concat(crumbs, ' › ')) > vim.o.columns * 0.35 do
           table.remove(crumbs, 2)
-          crumbs[2] = crumbs[2] == '…' and crumbs[2] or '…'
+          crumbs[2] = '…'
         end
 
         local esc = function(s)
@@ -71,8 +71,8 @@ return {
         local sources = require 'dropbar.sources'
         local cursor = vim.api.nvim_win_get_cursor(win)
         local names = vim.bo[buf].filetype == 'markdown' and { 'markdown' } or { 'lsp', 'treesitter' }
-        for _, name in ipairs(names) do
-          local got, symbols = pcall(sources[name].get_symbols, buf, win, cursor)
+        for _, source in ipairs(names) do
+          local got, symbols = pcall(sources[source].get_symbols, buf, win, cursor)
           if got and #symbols > 0 then
             for _, symbol in ipairs(vim.list_slice(symbols, math.max(1, #symbols - 2))) do
               local name = vim.fn.strcharlen(symbol.name) > max_symbol_chars and (vim.fn.strcharpart(symbol.name, 0, max_symbol_chars - 1) .. '…')

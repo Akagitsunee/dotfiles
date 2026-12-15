@@ -8,7 +8,7 @@ local function find_up(dir, names)
   return found and vim.fs.dirname(found)
 end
 
----@param cmds string[][] one task per command
+---@param cmds string[][]
 ---@param cwd string
 local function tasks(cmds, cwd)
   return vim.tbl_map(function(cmd)
@@ -57,9 +57,8 @@ local providers = {
         { mvn, 'install' },
         { mvn, 'clean' },
       }
-      local module = vim.fs.relpath(root, jvm_project.module(search.dir))
+      local module = vim.fs.relpath(root, jvm_project.nearest_module(search.dir))
       if module ~= '.' then
-        -- -am also builds the modules this one needs.
         table.insert(cmds, 1, { mvn, 'test', '-pl', module, '-am' })
         table.insert(cmds, 1, { mvn, 'compile', '-pl', module, '-am' })
       end

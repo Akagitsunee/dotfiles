@@ -35,7 +35,6 @@ local function ranges_in_all_languages(bufnr, capture, query_group)
   return ranges
 end
 
----Replaces `find_best_range` of nvim-treesitter-textobjects.shared, same signature.
 ---@param bufnr integer
 ---@param capture string
 ---@param query_group string

@@ -1,9 +1,8 @@
 local M = {}
 
-local INDENT_KEPT = 2 -- cells left of the chevron or icon that stay visible
-local STATUS_WIDTH = 2 -- the git status sign covers the last cells of the row
+local INDENT_KEPT_CELLS = 2
+local STATUS_SIGN_CELLS = 2
 
----Scrolls sideways just far enough to show the current row, and stays put while the row is in view.
 local function follow(list, leftcol)
   local win, row = list.win.win, list:idx2row(list.cursor)
   local line = vim.api.nvim_buf_get_lines(list.win.buf, row - 1, row, false)[1] or ''
@@ -11,8 +10,8 @@ local function follow(list, leftcol)
   if not name then
     return leftcol
   end
-  local furthest = math.max(0, name - 1 - INDENT_KEPT)
-  local overflow = vim.fn.strdisplaywidth(line) + STATUS_WIDTH - vim.api.nvim_win_get_width(win)
+  local furthest = math.max(0, name - 1 - INDENT_KEPT_CELLS)
+  local overflow = vim.fn.strdisplaywidth(line) + STATUS_SIGN_CELLS - vim.api.nvim_win_get_width(win)
   local wanted = math.min(math.max(0, overflow), furthest)
   if wanted > leftcol or furthest < leftcol then
     leftcol = wanted

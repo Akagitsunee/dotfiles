@@ -46,15 +46,12 @@ return {
             },
           },
         },
-        -- fd/rg already skip .gitignore'd files; dotfiles stay visible like in JetBrains.
         sources = {
           files = { hidden = true },
           grep = { hidden = true },
           explorer = {
             hidden = true,
             title = 'Project',
-            -- A › / ⌄ chevron before folders; files get the same space, so all
-            -- icons line up, like the JetBrains project view.
             format = function(item, picker)
               local ret = Snacks.picker.format.file(item, picker)
               local chevron = item.dir and { item.open and ' ' or ' ', 'SnacksPickerChevron' } or { '  ' }

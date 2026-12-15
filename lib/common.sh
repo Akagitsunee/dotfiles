@@ -5,9 +5,7 @@
 DOTFILES_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 
-# Install order. `core` always runs first and owns no links; go and java come
-# before nvim so its bootstrap finds their runtimes.
-COMPONENTS=(core zsh go java nvim tmux terminal firefox)
+INSTALL_ORDER=(core zsh go java nvim tmux terminal firefox)
 OPT_IN_COMPONENTS=(go java)
 
 # Format: "component|target|source (relative to the repo)"
@@ -40,7 +38,7 @@ has() { command -v "$1" >/dev/null 2>&1; }
 parse_components() {
   local component requested defaults=()
 
-  for component in "${COMPONENTS[@]}"; do
+  for component in "${INSTALL_ORDER[@]}"; do
     case " ${OPT_IN_COMPONENTS[*]} " in
       *" $component "*) ;;
       *) defaults+=("$component") ;;
@@ -64,14 +62,14 @@ parse_components() {
 
   requested=" core "
   for component in "$@"; do
-    case " ${COMPONENTS[*]} " in
+    case " ${INSTALL_ORDER[*]} " in
       *" $component "*) requested="$requested$component " ;;
-      *) die "Unknown component: $component (valid: ${COMPONENTS[*]})" ;;
+      *) die "Unknown component: $component (valid: ${INSTALL_ORDER[*]})" ;;
     esac
   done
 
   SELECTED=()
-  for component in "${COMPONENTS[@]}"; do
+  for component in "${INSTALL_ORDER[@]}"; do
     case "$requested" in
       *" $component "*) SELECTED+=("$component") ;;
     esac

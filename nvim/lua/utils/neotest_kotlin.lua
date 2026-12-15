@@ -1,4 +1,3 @@
--- neotest adapter for JUnit tests in Kotlin, built and run by kotlin-lsp (Maven and Gradle).
 local kotlin = require 'utils.kotlin'
 local lib = require 'neotest.lib'
 local nio = require 'nio'
@@ -23,7 +22,7 @@ local QUERY = [[
 ]]
 
 function M.root(dir)
-  return project.root(dir)
+  return project.build_root(dir)
 end
 
 function M.filter_dir(name)
@@ -120,7 +119,7 @@ end
 ---@async
 ---@param client vim.lsp.Client
 ---@param ids string[]
----@return table[] one launch per test framework
+---@return table[]
 local function resolve_launches(client, ids)
   local done = nio.control.future()
   kotlin.execute(client, 'intellij.jvm.resolveTestLaunch', { testIds = ids }, function(err, launches)
@@ -166,13 +165,13 @@ function M.build_spec(args)
   for _, test in ipairs(resolve_launches(client, test_ids(args.tree))) do
     local config = kotlin.launch_config(file, {
       -- nvim-dap restarts a running session of the same name instead of starting another.
-      name = 'Kotlin tests in ' .. vim.fs.basename(project.module(file)),
+      name = 'Kotlin tests in ' .. vim.fs.basename(project.nearest_module(file)),
       noDebug = args.strategy ~= 'dap',
       mainClass = test.mainClass,
       args = test.args,
       additionalClassPaths = vim.list_extend(test.runtimeClasspath, test.runtimeModulePath),
     })
-    specs[#specs + 1] = { cwd = project.module(file), strategy = launch(config) }
+    specs[#specs + 1] = { cwd = project.nearest_module(file), strategy = launch(config) }
   end
   if #specs == 0 then
     error('kotlin-lsp found no tests to run here', 0)

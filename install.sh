@@ -503,7 +503,6 @@ if parsers then parsers:wait(600000) end"
   log "Installing nvim plugins and Mason tools (can take a few minutes)"
   (
     set +eu
-    # nvm's default Node on PATH, for Mason's npm-based servers.
     # shellcheck source=/dev/null
     [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
     nvim --headless "+Lazy! install" "+lua $mason_sync" +qa
