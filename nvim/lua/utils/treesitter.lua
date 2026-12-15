@@ -39,7 +39,8 @@ function M.attach(buf, lang)
     end
     return
   end
-  if not indent_disabled[vim.bo[buf].filetype] then
+  -- Without an indents query (Kotlin, say) the treesitter indentexpr puts every line in column 0.
+  if not indent_disabled[vim.bo[buf].filetype] and #vim.treesitter.query.get_files(lang, 'indents') > 0 then
     vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
     vim.api.nvim_create_autocmd('CursorHold', {
       buffer = buf,
@@ -62,8 +63,8 @@ end
 
 local running
 
----Installs the missing parsers in the background.
----@return table? task the running install (nvim-treesitter async task), nil when nothing is missing
+---Installs missing parsers and rebuilds outdated ones in the background.
+---@return table? task the running install (nvim-treesitter async task), nil when there is nothing to do
 function M.install_missing()
   if running then
     return running
@@ -77,8 +78,24 @@ function M.install_missing()
     local dir = vim.fs.joinpath(queries, lang)
     return vim.uv.fs_lstat(dir) ~= nil and vim.uv.fs_stat(dir) == nil
   end
+  -- Queries come with the plugin, parsers are built here: an interrupted :TSUpdate
+  -- leaves a parser behind its queries, which can then throw wherever they are used.
+  local available = require 'nvim-treesitter.parsers'
+  local revisions = require('nvim-treesitter.config').get_install_dir 'parser-info'
+  local function outdated_build(lang)
+    local info = available[lang] and available[lang].install_info
+    if not (info and info.revision) then
+      return false
+    end
+    local file = io.open(vim.fs.joinpath(revisions, lang .. '.revision'))
+    local built = file and file:read '*a'
+    if file then
+      file:close()
+    end
+    return built ~= info.revision
+  end
   local missing = vim.tbl_filter(function(lang)
-    return not vim.list_contains(installed, lang) or dangling(lang)
+    return not vim.list_contains(installed, lang) or dangling(lang) or outdated_build(lang)
   end, parsers)
   if #missing == 0 then
     return
@@ -87,7 +104,10 @@ function M.install_missing()
   local tools = build_tools_missing()
   if #tools > 0 then
     vim.notify(
-      ('Treesitter: %d parsers not installed, missing %s. Install them (brew install tree-sitter-cli) and restart.'):format(#missing, table.concat(tools, ', ')),
+      ('Treesitter: %d parsers missing or outdated, but building them needs %s. Install them (brew install tree-sitter-cli) and restart.'):format(
+        #missing,
+        table.concat(tools, ', ')
+      ),
       vim.log.levels.WARN
     )
     return

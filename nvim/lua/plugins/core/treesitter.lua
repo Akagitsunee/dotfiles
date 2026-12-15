@@ -35,11 +35,12 @@ return {
           selection_modes = {
             ['@parameter.outer'] = 'v',
             ['@function.outer'] = 'V',
-            ['@class.outer'] = '<c-v>',
+            ['@class.outer'] = 'V',
           },
         },
         move = { set_jumps = true },
       }
+      require('nvim-treesitter-textobjects.shared').find_best_range = require('utils.injected_textobjects').find_best_range
 
       local select_textobject = require('nvim-treesitter-textobjects.select').select_textobject
       local move = require 'nvim-treesitter-textobjects.move'
