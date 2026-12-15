@@ -173,8 +173,8 @@ keymap('n', '<leader>ur', function()
   vim.wo.relativenumber = not vim.wo.relativenumber
 end, desc_opts 'Toggle relative numbers')
 keymap('n', '<leader>uw', function()
-  vim.wo.wrap = not vim.wo.wrap
-end, desc_opts 'Toggle line wrap')
+  vim.wo[0][0].wrap = not vim.wo.wrap
+end, desc_opts 'Toggle line wrap (this buffer)')
 keymap('n', '<leader>us', function()
   vim.wo.spell = not vim.wo.spell
 end, desc_opts 'Toggle spell checking')
