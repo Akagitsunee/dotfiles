@@ -63,6 +63,8 @@ return {
                 if chunk[2] == 'SnacksPickerTree' then
                   after_tree = i + 1
                 end
+                -- Overlaid icons stick to the window edge when the list scrolls sideways.
+                chunk.virtual = nil
               end
               table.insert(ret, after_tree, chevron)
               return ret
@@ -80,6 +82,7 @@ return {
                 local win = picker.list.win.win
                 vim.wo[win].winhighlight = vim.wo[win].winhighlight:gsub('NormalFloat:SnacksPickerList', 'NormalFloat:IslandsPanel')
               end
+              require('utils.explorer_scroll').attach(picker.list)
             end,
             win = {
               input = {
@@ -142,6 +145,12 @@ return {
           autohide = false,
           jump_labels = true,
           multi_line = true,
+          -- Labels wait for another key, so after an operator dfx would change nothing until then.
+          config = function(opts)
+            local operator_pending = vim.fn.mode(true):find 'no' ~= nil
+            opts.autohide = opts.autohide or (operator_pending and vim.v.operator == 'y')
+            opts.jump_labels = opts.jump_labels and not operator_pending and vim.v.count == 0 and vim.fn.reg_executing() == '' and vim.fn.reg_recording() == ''
+          end,
         },
       },
       -- Consistent with global theme
