@@ -1,10 +1,13 @@
 -- Wraps instead of replacing: vue_ls needs its own on_init for vtsls forwarding.
-local function without_formatting(name)
+---@param name string
+---@param providers string[]
+local function without(name, providers)
   local base = vim.lsp.config[name].on_init
   vim.lsp.config(name, {
     on_init = function(client, result)
-      client.server_capabilities.documentFormattingProvider = false
-      client.server_capabilities.documentRangeFormattingProvider = false
+      for _, provider in ipairs(providers) do
+        client.server_capabilities[provider] = false
+      end
       if base then
         return base(client, result)
       end
@@ -21,9 +24,10 @@ return {
       toolchain.ensure_mason_on_path()
 
       vim.lsp.config('*', { capabilities = require 'utils.lsp_capabilities' })
-      for _, name in ipairs { 'vtsls', 'vue_ls' } do
-        without_formatting(name)
-      end
+      without('vtsls', { 'documentFormattingProvider', 'documentRangeFormattingProvider' })
+      -- Nvim 0.12 draws a server's outdated hints once another one has answered, which throws
+      -- after inserting a line. The hints in .vue files come from vtsls.
+      without('vue_ls', { 'documentFormattingProvider', 'documentRangeFormattingProvider', 'inlayHintProvider' })
 
       vim.lsp.inlay_hint.enable(true)
       vim.lsp.codelens.enable(true)
@@ -40,7 +44,10 @@ return {
     build = ':MasonUpdate',
     cmd = { 'Mason', 'MasonInstall', 'MasonUpdate', 'MasonUninstall', 'MasonLog' },
     config = function()
-      require('mason').setup { ui = { border = _G.config.ui.border } }
+      require('mason').setup {
+        registries = { 'lua:utils.mason_overrides', 'github:mason-org/mason-registry' },
+        ui = { border = _G.config.ui.border },
+      }
       local registry = require 'mason-registry'
       registry:on('package:install:success', vim.schedule_wrap(require('utils.toolchain').enable_servers))
 
@@ -128,7 +135,7 @@ return {
             picker = {
               actions = {
                 trouble_open = function(...)
-                  return require('trouble.sources.snacks').actions.trouble_open(...)
+                  return require('trouble.sources.snacks').actions.trouble_open.action(...)
                 end,
               },
               win = {
