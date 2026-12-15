@@ -180,7 +180,10 @@ autocmd('TermOpen', {
     vim.opt_local.signcolumn = 'no'
     vim.opt_local.spell = false
     vim.opt_local.wrap = false
-    vim.cmd 'startinsert'
+    -- A hidden terminal, such as neotest's output panel, would put the code window in insert mode.
+    if vim.fn.win_gettype() ~= 'autocmd' then
+      vim.cmd 'startinsert'
+    end
   end,
 })
 
