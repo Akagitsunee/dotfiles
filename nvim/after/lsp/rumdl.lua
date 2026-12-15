@@ -3,11 +3,7 @@ return {
   init_options = {
     configurationPreference = 'filesystemFirst',
     settings = { lineLength = 0 },
+    enableLinkNavigation = false,
+    enableSymbols = false,
   },
-  -- marksman answers these too: gd listed every target twice and rename asked twice.
-  on_init = function(client)
-    for _, provider in ipairs { 'definition', 'references', 'rename', 'hover', 'documentSymbol', 'workspaceSymbol' } do
-      client.server_capabilities[provider .. 'Provider'] = nil
-    end
-  end,
 }
