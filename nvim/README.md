@@ -16,7 +16,7 @@ press <kbd>Space</kbd> and wait: which-key lists every group.
 - `oil.nvim` to create, rename and move files by editing a directory as text
 - Git: `gitsigns.nvim` in the gutter, `diffview.nvim` for 3-way merges and history, lazygit
 - `grug-far.nvim` for project-wide find & replace
-- `nvim-dap` debugging, `neotest` tests (Vitest, Jest, Go, JUnit), `overseer.nvim` tasks
+- `nvim-dap` debugging, `neotest` tests (Vitest, Jest, Go, JUnit in Java and Kotlin), `overseer.nvim` tasks
 - treesitter (`main` branch) highlighting, folds and text objects
 - base46 (NvChad) themes, JetBrains Islands layout (file tabs, title bar, breadcrumbs in lualine), native ui2 messages
 - `render-markdown.nvim`: Markdown rendered in the buffer, Obsidian style
@@ -50,7 +50,7 @@ Optional. Each one turns features on when it is installed and nothing breaks wit
 |---|---|
 | Node.js + npm (`pnpm` for package.json tooling) | TS/JS/React, Vue, Svelte, Angular, HTML, CSS, JSON, YAML, Bash, Tailwind, GraphQL servers; ESLint/oxlint/Biome; prettierd/oxfmt; JS debugging |
 | Go | `gopls`, `goimports`, `gofumpt`, `golangci-lint`, Delve debugging |
-| A JDK 21+ (installer component `java`, Temurin 21) and `python3` | Java through `nvim-jdtls`, Kotlin through `kotlin-lsp`, Java debugging and tests. Mason's `jdtls` launcher is a Python script. Java tests need `:NeotestJava setup` once per machine. |
+| A JDK 21+ (installer component `java`, Temurin 21) and `python3` | Java through `nvim-jdtls`, Kotlin through `kotlin-lsp` (which also runs and debugs Kotlin programs and tests), Java debugging and tests. Mason's `jdtls` launcher is a Python script. Java tests need `:NeotestJava setup` once per machine. |
 | `tree-sitter` CLI | building treesitter parsers |
 | `lazygit` | <kbd>Space</kbd> <kbd>g</kbd> <kbd>g</kbd> |
 
@@ -92,7 +92,7 @@ parsers. Each of the last two reports in one progress notification; failures sti
 - Formatting prefers the project's own Prettier, ESLint or Biome config and falls back to `oxfmt` and `oxlint`.
 - The terminal has its own matching theme, `Islands Dark` (`ghostty/themes/`), and Claude Code has one in `claude/themes/`. Neovim no longer rewrites the terminal's colours, so shells, tmux and Claude Code look the same whether it runs or not; other Neovim themes keep their own colours inside Neovim only.
 - Big or minified files open in Snacks big-file mode: no treesitter, LSP, folds, or formatting and linting on save.
-- A parser older than its queries keeps regex highlighting and warns once; `:TSUpdate` fixes it.
+- A parser older than its queries is rebuilt at startup; until then its files keep regex highlighting and warn once.
 - LSP and git keys work everywhere: without a capable server or outside a repository they show a note instead of an error.
 - On macOS, Ctrl+F2 (stop debugging) is taken by "Move focus to the menu bar"; use `<leader>dt` or turn that shortcut off in System Settings.
 - Pickers, the explorer and the terminal open at the git root of the current file; Neovim never changes its working directory on its own.

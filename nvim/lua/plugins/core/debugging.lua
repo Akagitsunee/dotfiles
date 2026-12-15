@@ -25,8 +25,15 @@ local dev_ports = {
 
 local function dev_server_url(bufnr)
   for _, entry in ipairs(dev_ports) do
-    if vim.fs.root(bufnr, entry[1]) then
-      return ('http://localhost:%d'):format(entry[2])
+    local root = vim.fs.root(bufnr, entry[1])
+    if root then
+      local names = type(entry[1]) == 'table' and entry[1] or { entry[1] }
+      local file = io.open(vim.fs.find(names, { path = root })[1])
+      local port = file and file:read('*a'):match 'server%s*:%s*{[^}]-port%s*:%s*(%d+)'
+      if file then
+        file:close()
+      end
+      return ('http://localhost:%d'):format(port or entry[2])
     end
   end
   return 'http://localhost:3000'
@@ -62,18 +69,7 @@ local function setup_js(dap)
     if not vim.list_contains(js_filetypes, vim.bo[bufnr].filetype) then
       return {}
     end
-    local tsx = find_up(bufnr, 'node_modules/.bin/tsx')
     local configs = {
-      {
-        type = 'pwa-node',
-        request = 'launch',
-        name = tsx and 'Launch file (tsx)' or 'Launch file (node)',
-        program = '${file}',
-        cwd = '${workspaceFolder}',
-        runtimeExecutable = tsx or 'node',
-        sourceMaps = true,
-        skipFiles = skip_files,
-      },
       {
         type = 'pwa-node',
         request = 'attach',
@@ -100,6 +96,23 @@ local function setup_js(dap)
         skipFiles = skip_files,
       },
     }
+
+    -- A component runs in the browser or in the test that mounts it.
+    if vim.list_contains({ 'vue', 'svelte' }, vim.bo[bufnr].filetype) then
+      return configs
+    end
+
+    local tsx = find_up(bufnr, 'node_modules/.bin/tsx')
+    table.insert(configs, 1, {
+      type = 'pwa-node',
+      request = 'launch',
+      name = tsx and 'Launch file (tsx)' or 'Launch file (node)',
+      program = '${file}',
+      cwd = '${workspaceFolder}',
+      runtimeExecutable = tsx or 'node',
+      sourceMaps = true,
+      skipFiles = skip_files,
+    })
 
     -- Under pnpm the node_modules/.bin entries are shell shims, so point node at the real JS.
     local vitest = find_up(bufnr, 'node_modules/vitest/vitest.mjs')
@@ -258,10 +271,7 @@ return {
       dap.set_log_level 'WARN'
       define_signs()
 
-      -- The view opens with a session and stays open after it ends, so a
-      -- panic or failed assertion in the console is still there to read.
       require('dap-view').setup {
-        auto_toggle = 'open',
         winbar = {
           sections = { 'scopes', 'watches', 'breakpoints', 'threads', 'repl', 'console' },
           default_section = 'scopes',
@@ -269,8 +279,19 @@ return {
         },
         virtual_text = { enabled = true, position = 'eol' },
       }
+      -- The view opens with a session and stays open after it ends, so a
+      -- panic or failed assertion in the console is still there to read.
+      -- Kotlin test runs are sessions without debugging and leave it closed.
+      dap.listeners.before.event_initialized['open-view'] = function(session)
+        if not session.config.noDebug then
+          require('dap-view').open()
+        end
+      end
 
       setup_js(dap)
+      if toolchain.has 'java' then
+        require('utils.kotlin').setup_dap(dap)
+      end
 
       -- dap-go's own configurations cover file, package and test debugging.
       if toolchain.has 'go' and vim.fn.executable 'dlv' == 1 then

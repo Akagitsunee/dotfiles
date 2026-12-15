@@ -40,7 +40,8 @@ Ghostty). The last column names the JetBrains action with the same job (macOS ke
 | `<C-h/j/k/l>` | Move to the split or tmux pane on the left/down/up/right | |
 
 In a picker: type to filter, <kbd>Enter</kbd> opens, `<C-v>` / `<C-s>` open in a vertical /
-horizontal split, <kbd>Esc</kbd> closes, <kbd>?</kbd> lists the picker keys.
+horizontal split. The first <kbd>Esc</kbd> stops typing, where <kbd>?</kbd> lists the picker keys; the
+second closes.
 
 ## Explorer and files
 
@@ -144,13 +145,17 @@ In diffview, `q` closes it. Outside a git repository these keys show a note inst
 | `<leader>td` | Debug the nearest test | Ctrl+Shift+D |
 | `<leader>tl` / `<leader>tS` | Rerun the last test run / stop it | |
 | `<leader>ts` / `<leader>to` / `<leader>tO` | Test tree / output of the test / output panel | Run (Cmd+4) |
-| `<leader>rr` | Pick and run a task: package.json scripts, make, go, gradle, tasks.json | Run configurations |
+| `<leader>rr` | Pick and run a task: package.json scripts, make, go, maven, gradle, tasks.json | Run configurations |
 | `<leader>rl` / `<leader>rt` / `<leader>ra` | Rerun the last task / task list / action on a task | Rerun (Cmd+R) |
 
 The debug view opens with a session and stays open after it ends, so the output is still there.
 `<F9>` lists the configurations for the buffer: `.vscode/launch.json` entries, launch file, attach
 to a Node process, Chrome on the dev server (port from Angular, Vite or Next config), and Vitest or
-Jest when the project has them. Java adds one configuration per main class, Go the dap-go ones.
+Jest when the project has them. In a Vue component it lists Chrome and attach; a breakpoint there also
+stops when you debug the spec that mounts it. Java and Kotlin add one configuration per main class, Go
+the dap-go ones.
+Kotlin programs and tests run through kotlin-lsp, which builds the module first: open a Kotlin file
+of the project, so that the server is running.
 Java tests need a one-time `:NeotestJava setup` per machine: it downloads the JUnit console
 launcher.
 On macOS, Ctrl+F2 is taken by "Move focus to the menu bar"; use `<leader>dt` or turn that

@@ -1,3 +1,4 @@
+local jvm_project = require 'utils.jvm_project'
 local toolchain = require 'utils.toolchain'
 
 ---@param dir string
@@ -35,6 +36,34 @@ local providers = {
         { 'go', 'vet', './...' },
         { 'go', 'mod', 'tidy' },
       }, root)
+    end,
+  },
+  {
+    name = 'maven',
+    generator = function(search)
+      local root = jvm_project.maven_root(search.dir)
+      if not root or not toolchain.has 'java' then
+        return 'No pom.xml or no JDK'
+      end
+      local mvn = vim.uv.fs_stat(vim.fs.joinpath(root, 'mvnw')) and './mvnw' or 'mvn'
+      if mvn == 'mvn' and vim.fn.executable 'mvn' == 0 then
+        return 'No mvnw and no mvn on $PATH'
+      end
+      local cmds = {
+        { mvn, 'compile' },
+        { mvn, 'test' },
+        { mvn, 'verify' },
+        { mvn, 'package' },
+        { mvn, 'install' },
+        { mvn, 'clean' },
+      }
+      local module = vim.fs.relpath(root, jvm_project.module(search.dir))
+      if module ~= '.' then
+        -- -am also builds the modules this one needs.
+        table.insert(cmds, 1, { mvn, 'test', '-pl', module, '-am' })
+        table.insert(cmds, 1, { mvn, 'compile', '-pl', module, '-am' })
+      end
+      return tasks(cmds, root)
     end,
   },
   {

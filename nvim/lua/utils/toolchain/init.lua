@@ -20,12 +20,13 @@ local function executable(bin)
   return vim.fn.executable(bin) == 1
 end
 
--- /usr/bin/java on macOS is a stub that exists without any JDK installed.
+-- /usr/bin/java on macOS is a stub that exists without any JDK installed; java_home
+-- knows the JDKs behind it, but not the ones mise or SDKMAN put on $PATH.
 local function has_jdk()
-  if vim.fn.has 'mac' == 1 then
+  local java = vim.env.JAVA_HOME and vim.fs.joinpath(vim.env.JAVA_HOME, 'bin', 'java') or vim.fn.exepath 'java'
+  if vim.fn.has 'mac' == 1 and java == '/usr/bin/java' then
     return vim.system({ '/usr/libexec/java_home' }):wait().code == 0
   end
-  local java = vim.env.JAVA_HOME and vim.fs.joinpath(vim.env.JAVA_HOME, 'bin', 'java') or 'java'
   return executable(java) and vim.system({ java, '-version' }):wait().code == 0
 end
 

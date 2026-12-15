@@ -3,10 +3,8 @@ if not toolchain.has 'java' or vim.fn.executable 'jdtls' == 0 then
   return
 end
 
-local root = vim.fs.root(0, {
-  { 'gradlew', 'mvnw', 'settings.gradle', 'settings.gradle.kts', 'pom.xml', 'build.gradle', 'build.gradle.kts' },
-  '.git',
-}) or vim.fn.getcwd()
+-- The whole build, because jdtls knows only the modules below its root.
+local root = require('utils.jvm_project').root(vim.api.nvim_buf_get_name(0)) or vim.fs.root(0, '.git') or vim.fn.getcwd()
 
 local workspace = vim.fs.joinpath(vim.fn.stdpath 'cache', 'jdtls', vim.fs.basename(root) .. '-' .. vim.fn.sha256(root):sub(1, 8))
 
@@ -35,6 +33,14 @@ require('jdtls').start_or_attach {
   on_attach = function()
     if #bundles > 0 then
       require('jdtls').setup_dap { hotcodereplace = 'auto' }
+      -- neotest-java sends the Maven module's name, which jdtls may not know the project by; without one it searches them all.
+      require('dap').listeners.on_config['neotest-java'] = function(config)
+        if vim.startswith(config.name, 'neotest-java') then
+          config = vim.deepcopy(config)
+          config.projectName = nil
+        end
+        return config
+      end
     end
   end,
   settings = {
