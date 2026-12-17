@@ -79,6 +79,14 @@ esac
 # pnpm end
 
 # =========================================================
+# mise (java, maven, node per project; see mise.toml)
+# =========================================================
+# Activated after nvm/pnpm/Homebrew PATH setup so mise-managed tools win.
+if command -v mise >/dev/null 2>&1; then
+  eval "$(mise activate zsh)"
+fi
+
+# =========================================================
 # Enterprise SSH Agent Fix (Static Socket Configuration)
 # =========================================================
 # Force a unified, static socket location for all tmux windows/panes

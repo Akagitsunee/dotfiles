@@ -1,650 +1,198 @@
 local keymap = vim.keymap.set
 local opts = { noremap = true, silent = true }
-local snacks_ok, Snacks = pcall(require, 'snacks')
 
--- Helper function to merge opts with desc
 local function desc_opts(description, extra_opts)
-  local merged = vim.tbl_extend('force', opts, { desc = description })
-  if extra_opts then
-    merged = vim.tbl_extend('force', merged, extra_opts)
-  end
-  return merged
+  return vim.tbl_extend('force', opts, { desc = description }, extra_opts or {})
 end
 
-local function safe_require(mod)
-  local ok, module = pcall(require, mod)
-  if ok then
-    return module
-  end
+keymap('n', '<leader>ll', '<cmd>Lazy<cr>', desc_opts 'Lazy')
+keymap('n', '<leader>lc', '<cmd>Lazy check<cr>', desc_opts 'Check plugin updates')
+keymap('n', '<leader>lu', '<cmd>Lazy update<cr>', desc_opts 'Update plugins')
+keymap('n', '<leader>ls', '<cmd>Lazy sync<cr>', desc_opts 'Sync plugins')
+keymap('n', '<leader>lp', '<cmd>Lazy profile<cr>', desc_opts 'Startup profile')
+keymap('n', '<leader>ld', '<cmd>Lazy debug<cr>', desc_opts 'Lazy debug')
+keymap('n', '<leader>lm', '<cmd>Mason<cr>', desc_opts 'Mason (servers and tools)')
 
-  vim.notify(('Module not available: %s'):format(mod), vim.log.levels.WARN)
-  return nil
-end
+keymap('n', '<C-Up>', '<cmd>resize -2<cr>', desc_opts 'Decrease window height')
+keymap('n', '<C-Down>', '<cmd>resize +2<cr>', desc_opts 'Increase window height')
+keymap('n', '<C-Left>', '<cmd>vertical resize -2<cr>', desc_opts 'Decrease window width')
+keymap('n', '<C-Right>', '<cmd>vertical resize +2<cr>', desc_opts 'Increase window width')
 
-local function with_module(mod, cb)
-  return function(...)
-    local module = safe_require(mod)
-    if module then
-      return cb(module, ...)
-    end
-  end
-end
+keymap('n', '<S-l>', '<cmd>bnext<cr>', desc_opts 'Next buffer')
+keymap('n', '<S-h>', '<cmd>bprevious<cr>', desc_opts 'Previous buffer')
+keymap('n', '<leader>bb', '<cmd>buffer #<cr>', desc_opts 'Alternate buffer')
+keymap('n', '<leader>bd', function()
+  Snacks.bufdelete()
+end, desc_opts 'Close buffer')
+keymap('n', '<leader>bo', function()
+  Snacks.bufdelete.other()
+end, desc_opts 'Close other buffers')
 
--- ╭─────────────────────────────────────────────────────────╮
--- │                         LAZY                            │
--- ╰─────────────────────────────────────────────────────────╯
-
-keymap('n', '<leader>ll', '<cmd>Lazy<cr>', desc_opts 'Lazy Plugin Manager')
-keymap('n', '<leader>lc', '<cmd>Lazy check<cr>', desc_opts 'Lazy Check Updates')
-keymap('n', '<leader>lu', '<cmd>Lazy update<cr>', desc_opts 'Lazy Update Plugins')
-keymap('n', '<leader>ls', '<cmd>Lazy sync<cr>', desc_opts 'Lazy Sync Plugins')
-keymap('n', '<leader>lp', '<cmd>Lazy profile<cr>', desc_opts 'Lazy Profile Startup')
-keymap('n', '<leader>ld', '<cmd>Lazy debug<cr>', desc_opts 'Lazy Debug')
-
--- ╭─────────────────────────────────────────────────────────╮
--- │                      ESSENTIALS                         │
--- ╰─────────────────────────────────────────────────────────╯
-
--- Window navigation: <C-h/j/k/l> are provided by vim-tmux-navigator (plugins/editor/tmux.lua),
--- which moves between nvim splits and tmux panes alike.
-
--- Resize windows with arrows
-keymap('n', '<C-Up>', ':resize -2<CR>', desc_opts 'Decrease window height')
-keymap('n', '<C-Down>', ':resize +2<CR>', desc_opts 'Increase window height')
-keymap('n', '<C-Left>', ':vertical resize -2<CR>', desc_opts 'Decrease window width')
-keymap('n', '<C-Right>', ':vertical resize +2<CR>', desc_opts 'Increase window width')
-
--- Buffer navigation
-keymap('n', '<S-l>', ':bnext<CR>', desc_opts 'Go to next buffer')
-keymap('n', '<S-h>', ':bprevious<CR>', desc_opts 'Go to previous buffer')
-
--- =============================================================================
--- 💾 WRITE & QUIT
--- =============================================================================
-keymap('n', '<leader>w', ':w<CR>', desc_opts 'Write (Save)')
-keymap('n', '<leader>q', ':q<CR>', desc_opts 'Quit Window')
-keymap('n', '<leader>W', ':x<CR>', desc_opts 'Write & Quit')
-keymap('n', '<leader>Q', ':qa<CR>', desc_opts 'Quit All')
-
--- =============================================================================
--- ✍️ TEXT MANIPULATION
--- =============================================================================
-keymap({ 'n', 'v' }, '<leader>ty', '"+y', desc_opts 'Yank to system clipboard')
-keymap('n', '<leader>tY', '"+Y', desc_opts 'Yank line to system clipboard')
-keymap({ 'n', 'v' }, '<leader>tdx', [["_d]], desc_opts 'Delete without yanking (to void)')
-keymap('n', '<leader>tdu', '0Yo<Esc>P', desc_opts 'Duplicate line')
-keymap('n', '<leader>ta', 'ggVG', desc_opts 'Select all')
-keymap('n', '<leader>tp', 'ggVGp', desc_opts 'Paste over whole file')
+keymap('n', '<leader>w', '<cmd>write<cr>', desc_opts 'Save file')
+keymap('n', '<leader>qq', '<cmd>qall<cr>', desc_opts 'Quit Neovim (asks about unsaved files)')
 
 -- =============================================================================
 -- 🔍 SEARCH
 -- =============================================================================
-keymap('n', '<leader>sc', ':nohlsearch<CR>', desc_opts 'Clear search highlights')
+keymap('n', '<Esc>', '<cmd>nohlsearch<cr><Esc>', desc_opts 'Clear search highlight')
 keymap('n', 'n', 'nzzzv', desc_opts 'Next search result centered')
 keymap('n', 'N', 'Nzzzv', desc_opts 'Previous search result centered')
+keymap('n', '*', '*zzzv', desc_opts 'Search word forward, centered')
+keymap('n', '#', '#zzzv', desc_opts 'Search word backward, centered')
 
--- ============================================================================
---   GIT KEYMAPS (Gitsigns)
--- ============================================================================
+keymap('i', '<C-c>', '<Esc>', desc_opts 'Leave insert mode') -- plain <C-c> skips InsertLeave
+keymap('x', '<', '<gv', desc_opts 'Indent left, keep selection')
+keymap('x', '>', '>gv', desc_opts 'Indent right, keep selection')
 
--- Helper function to safely call gitsigns functions
-local function gitsigns_action(action)
+keymap('n', '<M-j>', '<cmd>move .+1<cr>==', desc_opts 'Move line down')
+keymap('n', '<M-k>', '<cmd>move .-2<cr>==', desc_opts 'Move line up')
+keymap('x', '<M-j>', ":move '>+1<cr>gv=gv", desc_opts 'Move lines down')
+keymap('x', '<M-k>', ":move '<-2<cr>gv=gv", desc_opts 'Move lines up')
+
+keymap('n', '<C-d>', '<C-d>zz', desc_opts 'Half page down, centered')
+keymap('n', '<C-u>', '<C-u>zz', desc_opts 'Half page up, centered')
+keymap('n', '<leader>P', 'o<Esc>O<Esc>p', desc_opts 'Paste on its own line, padded')
+
+-- Some terminals send <C-/> as <C-_>, and inside tmux Alt-F12 arrives as <F60>.
+local function toggle_terminal()
+  Snacks.terminal(nil, { cwd = Snacks.git.get_root() or vim.uv.cwd() })
+end
+for _, lhs in ipairs { '<C-/>', '<C-_>', '<M-F12>', '<F60>' } do
+  keymap('n', lhs, toggle_terminal, desc_opts 'Terminal')
+  keymap('t', lhs, '<cmd>close<cr>', desc_opts 'Hide terminal')
+end
+
+local function lsp_note(method)
+  local ft = vim.bo.filetype ~= '' and vim.bo.filetype or 'this buffer'
+  local names = vim.tbl_map(function(c)
+    return c.name
+  end, vim.lsp.get_clients { bufnr = 0 })
+  local msg = #names == 0 and ('No language server for %s'):format(ft) or ('%s: no %s for %s'):format(table.concat(names, ', '), (method:gsub('^%w+/', '')), ft)
+  vim.notify(msg, vim.log.levels.INFO, { title = 'LSP' })
+end
+
+---@param method string
+---@param fallback? fun()
+local function lsp_action(method, fn, fallback)
   return function()
-    local ok, gitsigns = pcall(require, 'gitsigns')
-    if ok then
-      return gitsigns[action]()
+    if #vim.lsp.get_clients { bufnr = 0, method = method } > 0 then
+      fn()
+    elseif fallback then
+      fallback()
     else
-      vim.notify('Gitsigns not loaded', vim.log.levels.WARN)
+      lsp_note(method)
     end
   end
 end
 
--- Navigation between hunks
-keymap('n', ']c', function()
-  if vim.wo.diff then
-    return ']c'
+local function picker(name)
+  return function()
+    Snacks.picker[name]()
   end
-  vim.schedule(gitsigns_action 'next_hunk')
-  return '<Ignore>'
-end, desc_opts('Next git hunk', { expr = true }))
+end
 
-keymap('n', '[c', function()
-  if vim.wo.diff then
-    return '[c'
+local function code_action()
+  vim.lsp.buf.code_action {
+    filter = function(action)
+      return not action.disabled
+    end,
+  }
+end
+
+local function organize_imports()
+  vim.lsp.buf.code_action { context = { only = { 'source.organizeImports' }, diagnostics = {} }, apply = true }
+end
+
+local function hover()
+  local ft = vim.bo.filetype
+  if vim.api.nvim_get_option_value('keywordprg', { scope = 'local' }) ~= '' then
+    vim.cmd 'normal! K'
+  elseif #vim.lsp.get_clients { bufnr = 0, method = 'textDocument/hover' } > 0 then
+    vim.lsp.buf.hover()
+  elseif ft == 'lua' then
+    local word = vim.fn.expand '<cword>'
+    if not pcall(vim.cmd.help, word) then
+      vim.notify('No help for ' .. word, vim.log.levels.INFO)
+    end
+  elseif ft == 'sh' or ft == 'bash' then
+    vim.cmd 'normal! K'
+  else
+    lsp_note 'textDocument/hover'
   end
-  vim.schedule(gitsigns_action 'prev_hunk')
-  return '<Ignore>'
-end, desc_opts('Previous git hunk', { expr = true }))
+end
+keymap('n', 'K', hover, desc_opts 'Hover documentation')
 
--- Git actions with leader+g prefix
-keymap('n', '<leader>gs', gitsigns_action 'stage_hunk', desc_opts 'Stage hunk')
-keymap('n', '<leader>gr', gitsigns_action 'reset_hunk', desc_opts 'Reset hunk')
-
--- Visual mode staging/resetting
-keymap('v', '<leader>gs', function()
-  local ok, gitsigns = pcall(require, 'gitsigns')
-  if ok then
-    gitsigns.stage_hunk { vim.fn.line '.', vim.fn.line 'v' }
+-- stylua: ignore
+local lsp_keys = {
+  { mode = 'n', keys = { 'gd' }, method = 'textDocument/definition', action = picker 'lsp_definitions', desc = 'Go to definition', fallback = function() vim.cmd 'normal! gd' end },
+  { mode = 'n', keys = { 'gy' }, method = 'textDocument/typeDefinition', action = picker 'lsp_type_definitions', desc = 'Go to type definition' },
+  { mode = 'n', keys = { '<leader>cu' }, method = 'textDocument/references', action = picker 'lsp_references', desc = 'Find usages' },
+  { mode = 'n', keys = { '<leader>ci' }, method = 'textDocument/implementation', action = picker 'lsp_implementations', desc = 'Implementations' },
+  { mode = 'n', keys = { '<leader>cs' }, method = 'textDocument/documentSymbol', action = picker 'lsp_symbols', desc = 'Document symbols' },
+  { mode = 'n', keys = { '<leader>cS' }, method = 'workspace/symbol', action = picker 'lsp_workspace_symbols', desc = 'Workspace symbols' },
+  { mode = 'n', keys = { '<leader>ch' }, method = 'textDocument/prepareCallHierarchy', action = picker 'lsp_incoming_calls', desc = 'Incoming calls' },
+  { mode = 'n', keys = { '<leader>cH' }, method = 'textDocument/prepareCallHierarchy', action = picker 'lsp_outgoing_calls', desc = 'Outgoing calls' },
+  -- Some terminals send Shift-F6 as F18.
+  { mode = 'n', keys = { '<S-F6>', '<F18>', '<leader>cr', 'grn' }, method = 'textDocument/rename', action = vim.lsp.buf.rename, desc = 'Rename symbol' },
+  { mode = { 'n', 'x' }, keys = { '<M-CR>', '<leader>ca', 'gra' }, method = 'textDocument/codeAction', action = code_action, desc = 'Code action' },
+  { mode = 'n', keys = { '<C-M-o>', '<leader>co' }, method = 'textDocument/codeAction', action = organize_imports, desc = 'Organize imports' },
+  { mode = 'n', keys = { '<leader>cc', 'grx' }, method = 'textDocument/codeLens', action = vim.lsp.codelens.run, desc = 'Run code lens' },
+  { mode = 'n', keys = { 'grr' }, method = 'textDocument/references', action = vim.lsp.buf.references, desc = 'References' },
+  { mode = 'n', keys = { 'gri' }, method = 'textDocument/implementation', action = vim.lsp.buf.implementation, desc = 'Implementations' },
+  { mode = 'n', keys = { 'grt' }, method = 'textDocument/typeDefinition', action = vim.lsp.buf.type_definition, desc = 'Type definition' },
+  { mode = 'n', keys = { 'gO' }, method = 'textDocument/documentSymbol', action = vim.lsp.buf.document_symbol, desc = 'Document symbols (loclist)' },
+}
+for _, k in ipairs(lsp_keys) do
+  local action = lsp_action(k.method, k.action, k.fallback)
+  for _, lhs in ipairs(k.keys) do
+    keymap(k.mode, lhs, action, desc_opts(k.desc))
   end
-end, desc_opts 'Stage hunk (visual)')
+end
 
-keymap('v', '<leader>gr', function()
-  local ok, gitsigns = pcall(require, 'gitsigns')
-  if ok then
-    gitsigns.reset_hunk { vim.fn.line '.', vim.fn.line 'v' }
-  end
-end, desc_opts 'Reset hunk (visual)')
+keymap('n', '<leader>cR', function()
+  Snacks.rename.rename_file()
+end, desc_opts 'Rename file')
 
--- Buffer-level operations
-keymap('n', '<leader>gS', gitsigns_action 'stage_buffer', desc_opts 'Stage entire buffer')
-keymap('n', '<leader>gu', gitsigns_action 'undo_stage_hunk', desc_opts 'Undo stage hunk')
-keymap('n', '<leader>gR', gitsigns_action 'reset_buffer', desc_opts 'Reset entire buffer')
-
--- Preview and blame
-keymap('n', '<leader>gp', gitsigns_action 'preview_hunk', desc_opts 'Preview hunk')
-keymap('n', '<leader>gb', function()
-  local ok, gitsigns = pcall(require, 'gitsigns')
-  if ok then
-    gitsigns.blame_line { full = true }
-  end
-end, desc_opts 'Blame line (full)')
-keymap('n', '<leader>gB', gitsigns_action 'toggle_current_line_blame', desc_opts 'Toggle line blame')
-
--- Diff operations
-keymap('n', '<leader>gd', gitsigns_action 'diffthis', desc_opts 'Diff this')
-keymap('n', '<leader>gD', function()
-  local ok, gitsigns = pcall(require, 'gitsigns')
-  if ok then
-    gitsigns.diffthis '~'
-  end
-end, desc_opts 'Diff this (cached)')
-
--- Text object for git hunks
-keymap({ 'o', 'x' }, 'ih', ':<C-U>Gitsigns select_hunk<CR>', desc_opts 'Select git hunk')
-
--- ADHD-friendly: Quick toggle for visual helpers
-keymap('n', '<leader>gt', gitsigns_action 'toggle_signs', desc_opts 'Toggle git signs')
-keymap('n', '<leader>gw', gitsigns_action 'toggle_word_diff', desc_opts 'Toggle word diff')
-keymap('n', '<leader>gl', gitsigns_action 'toggle_linehl', desc_opts 'Toggle line highlight')
-
--- =============================================================================
--- 🎯 LSP KEYMAPS (Using LSP Saga)
--- =============================================================================
--- 📋 Diagnostic Navigation
-keymap('n', '[d', '<cmd>Lspsaga diagnostic_jump_prev<CR>', desc_opts 'Previous diagnostic')
-keymap('n', ']d', '<cmd>Lspsaga diagnostic_jump_next<CR>', desc_opts 'Next diagnostic')
-
--- 🔍 Show Diagnostics
-keymap('n', '<leader>cd', '<cmd>Lspsaga show_line_diagnostics<CR>', desc_opts 'Show line diagnostics')
-keymap('n', '<leader>cD', '<cmd>Lspsaga show_cursor_diagnostics<CR>', desc_opts 'Show cursor diagnostics')
-
--- ⚡ Code Actions
-keymap('n', '<leader>ca', '<cmd>Lspsaga code_action<CR>', desc_opts 'Code action')
-keymap('v', '<leader>ca', '<cmd>Lspsaga code_action<CR>', desc_opts 'Code action (visual)')
-
--- 🏷️ Smart Rename
-keymap('n', '<leader>cr', '<cmd>Lspsaga rename<CR>', desc_opts 'Rename symbol')
-keymap('n', '<leader>cR', '<cmd>Lspsaga rename ++project<CR>', desc_opts 'Rename symbol in project')
-
--- 📖 Hover Documentation
-keymap('n', 'K', '<cmd>Lspsaga hover_doc<CR>', desc_opts 'Hover documentation')
-keymap('n', '<leader>K', '<cmd>Lspsaga hover_doc ++keep<CR>', desc_opts 'Persistent hover doc')
-
--- 🎯 Definition & Type Definition
-keymap('n', 'gd', '<cmd>Lspsaga goto_definition<CR>', desc_opts 'Go to definition')
-keymap('n', 'gD', '<cmd>Lspsaga peek_definition<CR>', desc_opts 'Peek definition')
-keymap('n', 'gt', '<cmd>Lspsaga goto_type_definition<CR>', desc_opts 'Go to type definition')
-keymap('n', 'gT', '<cmd>Lspsaga peek_type_definition<CR>', desc_opts 'Peek type definition')
-
--- 🔍 Find References & Implementations
-keymap('n', 'gr', '<cmd>Lspsaga finder<CR>', desc_opts 'Find references and definitions')
-keymap('n', 'gR', '<cmd>Lspsaga finder ref<CR>', desc_opts 'Find references only')
-keymap('n', 'gi', '<cmd>Lspsaga finder imp<CR>', desc_opts 'Find implementations')
-
--- 📋 Outline & Structure
-keymap('n', '<leader>co', '<cmd>Trouble symbols toggle focus=false<CR>', desc_opts 'Toggle symbols outline')
-
--- 📞 Call Hierarchy
-keymap('n', '<leader>ch', '<cmd>Lspsaga incoming_calls<CR>', desc_opts 'Show incoming calls')
-keymap('n', '<leader>cH', '<cmd>Lspsaga outgoing_calls<CR>', desc_opts 'Show outgoing calls')
+keymap('n', '<leader>cd', vim.diagnostic.open_float, desc_opts 'Line diagnostics')
 
 -- =============================================================================
 -- 🔧 FORMATTING & LINTING
 -- =============================================================================
-
--- Toggle format on save
-keymap('n', '<leader>cF', '<cmd>FormatToggle<cr>', desc_opts 'Toggle format on save')
-
-keymap({ 'n', 'v' }, '<leader>cf', '<cmd>Format<cr>', desc_opts 'Format buffer/selection')
 
 keymap('n', '<leader>cl', '<cmd>LintBuffer<cr>', desc_opts 'Lint current buffer')
 
 -- Show linter info for current filetype
 keymap('n', '<leader>cL', '<cmd>LintInfo<cr>', desc_opts 'Show linter info')
 
--- =============================================================================
--- 🗂️ FILE MANAGEMENT
--- =============================================================================
--- File explorer (Oil.nvim)
-keymap('n', '<leader>e', ':Oil<CR>', desc_opts 'Open Oil file explorer')
-keymap('n', '<leader>E', function()
-  local api = safe_require 'nvim-tree.api'
-  if not api then
-    return
-  end
-  api.tree.toggle {
-    find_file = true,
-    focus = true,
-    update_root = true,
-  }
-end, desc_opts 'Toggle Explorer Map')
-
--- =============================================================================
--- 🔭 Snacks Picker (Fuzzy Finding)
--- =============================================================================
-
--- File Operation
-keymap('n', '<leader>ff', function()
-  if snacks_ok then
-    Snacks.picker.files()
-  else
-    vim.notify('snacks.nvim not loaded', vim.log.levels.WARN)
-  end
-end, desc_opts 'Find files')
-keymap('n', '<leader>fg', function()
-  if snacks_ok then
-    Snacks.picker.grep()
-  else
-    vim.notify('snacks.nvim not loaded', vim.log.levels.WARN)
-  end
-end, desc_opts 'Find (Grep) in files')
-keymap('n', '<leader>fb', function()
-  if snacks_ok then
-    Snacks.picker.buffers()
-  else
-    vim.notify('snacks.nvim not loaded', vim.log.levels.WARN)
-  end
-end, desc_opts 'Find buffers')
-keymap('n', '<leader>fh', function()
-  if snacks_ok then
-    Snacks.picker.help()
-  else
-    vim.notify('snacks.nvim not loaded', vim.log.levels.WARN)
-  end
-end, desc_opts 'Find help')
-keymap('n', '<leader>fk', function()
-  if snacks_ok then
-    Snacks.picker.keymaps()
-  else
-    vim.notify('snacks.nvim not loaded', vim.log.levels.WARN)
-  end
-end, desc_opts 'Find keymaps')
-keymap('n', '<leader>fr', function()
-  if snacks_ok then
-    Snacks.picker.oldfiles()
-  else
-    vim.notify('snacks.nvim not loaded', vim.log.levels.WARN)
-  end
-end, desc_opts 'Recent files')
-keymap('n', '<leader>fc', function()
-  if snacks_ok then
-    Snacks.picker.commands()
-  else
-    vim.notify('snacks.nvim not loaded', vim.log.levels.WARN)
-  end
-end, desc_opts 'Command palette')
-keymap('n', '<leader>fw', function()
-  if snacks_ok then
-    Snacks.picker.grep_word()
-  else
-    vim.notify('snacks.nvim not loaded', vim.log.levels.WARN)
-  end
-end, desc_opts 'Live grep string')
-
--- ========================================
--- ⚡ FLASH NAVIGATION KEYMAPS
--- ========================================
-
--- Flash jump keymaps (lazy loaded)
-keymap({ 'n', 'x', 'o' }, 's', function()
-  local flash = safe_require 'flash'
-  if flash then
-    flash.jump()
-  end
-end, desc_opts 'Flash Jump')
-
-keymap({ 'n', 'x', 'o' }, 'S', function()
-  local flash = safe_require 'flash'
-  if flash then
-    flash.treesitter()
-  end
-end, desc_opts 'Flash Treesitter')
-
-keymap('o', 'r', function()
-  local flash = safe_require 'flash'
-  if flash then
-    flash.remote()
-  end
-end, desc_opts 'Remote Flash')
-
-keymap({ 'o', 'x' }, 'R', function()
-  local flash = safe_require 'flash'
-  if flash then
-    flash.treesitter_search()
-  end
-end, desc_opts 'Treesitter Search')
-
-keymap('c', '<c-s>', function()
-  local flash = safe_require 'flash'
-  if flash then
-    flash.toggle()
-  end
-end, desc_opts 'Toggle Flash Search')
-
--- =============================================================================
--- 🌈 THEME SWITCHING
--- =============================================================================
-
 keymap('n', '<leader>uc', function()
   _G.pick_base46_theme()
-end, desc_opts 'Pick base46 theme')
-
--- =============================================================================
--- 🌈 UI toggles
--- =============================================================================
-keymap('n', '<leader>ut', '<cmd>ToggleTransparency<CR>', desc_opts 'Toggle Transparency')
-keymap('n', '<leader>uz', ':ZenMode<CR>', desc_opts 'Toggle Zen Mode')
+end, desc_opts 'Pick theme')
+keymap('n', '<leader>ut', '<cmd>ToggleTransparency<cr>', desc_opts 'Toggle transparency')
+keymap('n', '<leader>uz', '<cmd>ZenMode<cr>', desc_opts 'Toggle zen mode')
 keymap('n', '<leader>ur', function()
   vim.wo.relativenumber = not vim.wo.relativenumber
-end, desc_opts 'Toggle relative number')
-
+end, desc_opts 'Toggle relative numbers')
+keymap('n', '<leader>uw', function()
+  vim.wo[0][0].wrap = not vim.wo.wrap
+end, desc_opts 'Toggle line wrap (this buffer)')
+keymap('n', '<leader>us', function()
+  vim.wo.spell = not vim.wo.spell
+end, desc_opts 'Toggle spell checking')
 keymap('n', '<leader>uo', function()
-  vim.opt.scrolloff = 999 - vim.o.scrolloff
-end, desc_opts 'Toggle center cursor')
-
+  vim.o.scrolloff = 999 - vim.o.scrolloff
+end, desc_opts 'Toggle cursor centering')
 keymap('n', '<leader>uh', function()
   local buf = vim.api.nvim_get_current_buf()
-  local enabled = vim.lsp.inlay_hint.is_enabled { bufnr = buf }
-  vim.lsp.inlay_hint.enable(not enabled, { bufnr = buf })
-end, desc_opts 'Toggle Inlay Hints')
-
-local signs = {
-  text = {
-    [vim.diagnostic.severity.ERROR] = _G.config.icons.diagnostics.error,
-    [vim.diagnostic.severity.WARN] = _G.config.icons.diagnostics.warn,
-    [vim.diagnostic.severity.INFO] = _G.config.icons.diagnostics.info,
-    [vim.diagnostic.severity.HINT] = _G.config.icons.diagnostics.hint,
-  },
-}
-
+  vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = buf }, { bufnr = buf })
+end, desc_opts 'Toggle inlay hints')
 keymap('n', '<leader>ud', function()
-  local current = vim.diagnostic.config()
-  local enabled = current.virtual_text
-
-  vim.diagnostic.config {
-    virtual_text = not enabled,
-    signs = signs,
-    underline = current.underline,
-    update_in_insert = current.update_in_insert,
-    severity_sort = current.severity_sort,
-  }
+  local on = vim.diagnostic.config().virtual_text
+  vim.diagnostic.config { virtual_text = not on and { current_line = true } or false }
 end, desc_opts 'Toggle inline diagnostics')
 
 -- =============================================================================
--- 🤖 COPILOT CHAT
+-- 🎮 PRACTICE
 -- =============================================================================
-
--- keymap("n", "<leader>ac", ":CopilotChat<CR>", desc_opts("Chat with Copilot"))
--- keymap("n", "<leader>ae", ":CopilotChatExplain<CR>", desc_opts("Explain code with Copilot"))
--- keymap("n", "<leader>at", ":CopilotChatTests<CR>", desc_opts("Generate tests with Copilot"))
--- keymap("n", "<leader>ar", ":CopilotChatReview<CR>", desc_opts("Review code with Copilot"))
--- keymap("n", "<leader>af", ":CopilotChatFixDiagnostic<CR>", desc_opts("Fix diagnostics with Copilot"))
--- keymap("n", "<leader>am", ":CopilotChatCommit<CR>", desc_opts("Generate commit message"))
-
--- =============================================================================
--- 🐛 DEBUGGING (DAP)
--- =============================================================================
--- ▶️ Core debugging controls
-keymap(
-  'n',
-  '<Leader>dc',
-  with_module('dap', function(dap)
-    dap.continue()
-  end),
-  desc_opts 'Debug: Continue'
-)
-keymap(
-  'n',
-  '<Leader>dt',
-  with_module('dap', function(dap)
-    dap.terminate()
-  end),
-  desc_opts 'Debug: Terminate'
-)
-keymap(
-  'n',
-  '<Leader>dl',
-  with_module('dap', function(dap)
-    dap.run_last()
-  end),
-  desc_opts 'Debug: Run Last'
-)
-keymap(
-  'n',
-  '<Leader>dj',
-  with_module('dap', function(dap)
-    dap.run_to_cursor()
-  end),
-  desc_opts 'Debug: Run to Cursor'
-)
-
--- 🛑 Breakpoint management
-keymap(
-  'n',
-  '<Leader>db',
-  with_module('dap', function(dap)
-    dap.toggle_breakpoint()
-  end),
-  desc_opts 'Debug: Toggle Breakpoint'
-)
-keymap(
-  'n',
-  '<Leader>dB',
-  with_module('dap', function(dap)
-    dap.set_breakpoint(vim.fn.input 'Breakpoint condition: ')
-  end),
-  desc_opts 'Debug: Conditional Breakpoint'
-)
-keymap(
-  'n',
-  '<Leader>dp',
-  with_module('dap', function(dap)
-    dap.set_breakpoint(nil, nil, vim.fn.input 'Log point message: ')
-  end),
-  desc_opts 'Debug: Log Point'
-)
-keymap(
-  'n',
-  '<Leader>dx',
-  with_module('dap', function(dap)
-    dap.clear_breakpoints()
-  end),
-  desc_opts 'Debug: Clear Breakpoints'
-)
-
--- 🪜 Step controls
-keymap(
-  'n',
-  '<Leader>di',
-  with_module('dap', function(dap)
-    dap.step_into()
-  end),
-  desc_opts 'Debug: Step Into'
-)
-keymap(
-  'n',
-  '<Leader>do',
-  with_module('dap', function(dap)
-    dap.step_out()
-  end),
-  desc_opts 'Debug: Step Out'
-)
-keymap(
-  'n',
-  '<Leader>dO',
-  with_module('dap', function(dap)
-    dap.step_over()
-  end),
-  desc_opts 'Debug: Step Over'
-)
-
--- 🧩 DAP UI management
-keymap(
-  'n',
-  '<Leader>du',
-  with_module('dapui', function(dapui)
-    dapui.toggle()
-  end),
-  desc_opts 'Debug: Toggle UI'
-)
-keymap(
-  'n',
-  '<Leader>dq',
-  with_module('dapui', function(dapui)
-    dapui.close()
-  end),
-  desc_opts 'Debug: Close UI'
-)
-keymap(
-  'n',
-  '<Leader>de',
-  with_module('dapui', function(dapui)
-    dapui.eval()
-  end),
-  desc_opts 'Evaluate Expression'
-)
-
--- 🧠 Evaluation and inspection
-keymap(
-  { 'n', 'v' },
-  '<Leader>dh',
-  with_module('dap.ui.widgets', function(widgets)
-    widgets.hover()
-  end),
-  desc_opts 'Debug: Hover Value'
-)
-keymap(
-  'n',
-  '<Leader>dw',
-  with_module('dapui', function(dapui)
-    dapui.float_element('watches', { enter = true })
-  end),
-  desc_opts 'Debug: Show Watches'
-)
-keymap(
-  'n',
-  '<Leader>ds',
-  with_module('dapui', function(dapui)
-    dapui.float_element('scopes', { enter = true })
-  end),
-  desc_opts 'Debug: Show Scopes'
-)
-keymap(
-  'n',
-  '<Leader>dr',
-  with_module('dapui', function(dapui)
-    dapui.float_element('repl', { enter = true })
-  end),
-  desc_opts 'Debug: Open REPL'
-)
-keymap(
-  'n',
-  '<Leader>df',
-  with_module('dap.ui.widgets', function(widgets)
-    widgets.centered_float(widgets.frames)
-  end),
-  desc_opts 'Debug: Show Frames'
-)
-keymap(
-  'n',
-  '<Leader>dv',
-  with_module('dap.ui.widgets', function(widgets)
-    widgets.centered_float(widgets.scopes)
-  end),
-  desc_opts 'Debug: Show Variables'
-)
-keymap(
-  'n',
-  '<Leader>dgt',
-  with_module('dap-go', function(dap_go)
-    dap_go.debug_test()
-  end),
-  desc_opts 'Debug Go Test'
-)
-keymap(
-  'n',
-  '<Leader>dgl',
-  with_module('dap-go', function(dap_go)
-    dap_go.debug_last_test()
-  end),
-  desc_opts 'Debug Last Go Test'
-)
-keymap(
-  'n',
-  '<Leader>dgp',
-  with_module('dap', function(dap)
-    dap.run {
-      type = 'go',
-      name = 'Debug Package',
-      request = 'launch',
-      program = vim.fn.expand '%:p:h',
-    }
-  end),
-  desc_opts 'Debug Go Package'
-)
-
--- 🔲 Window Management
-keymap('n', '<Leader>dm', '<Cmd>MaximizerToggle<CR>', desc_opts 'Toggle Maximize Current Split')
-
--- =============================================================================
--- 🎮 TRAINING & UTILITIES
--- =============================================================================
-keymap('n', '<leader>vg', ':VimBeGood<CR>', desc_opts 'Open VimBeGood game')
-keymap('n', '<leader>ul', '<cmd>OpenErrorLog<CR>', desc_opts 'Open error log')
-
--- =============================================================================
--- 🎨 VISUAL MODE ENHANCEMENTS
--- =============================================================================
--- Stay in indent mode
-keymap('v', '<', '<gv', desc_opts 'Indent left and stay in visual mode')
-keymap('v', '>', '>gv', desc_opts 'Indent right and stay in visual mode')
-
--- Move text up and down
-keymap('v', 'J', ":m '>+1<CR>gv=gv", desc_opts 'Move selected lines down')
-keymap('v', 'K', ":m '<-2<CR>gv=gv", desc_opts 'Move selected lines up')
-
--- =============================================================================
--- 🧹 ADHD-FRIENDLY QUALITY OF LIFE
--- =============================================================================
--- Disable arrow keys in normal mode (force hjkl)
-keymap('n', '<Up>', '<Nop>', desc_opts 'Disable Up arrow (use k)')
-keymap('n', '<Down>', '<Nop>', desc_opts 'Disable Down arrow (use j)')
-keymap('n', '<Left>', '<Nop>', desc_opts 'Disable Left arrow (use h)')
-keymap('n', '<Right>', '<Nop>', desc_opts 'Disable Right arrow (use l)')
-
--- Center cursor on page up/down
-keymap('n', '<C-u>', '<C-u>zz', desc_opts 'Page up and center cursor')
-keymap('n', '<C-d>', '<C-d>zz', desc_opts 'Page down and center cursor')
-
--- Keep cursor centered on search
-keymap('n', '*', '*zzzv', desc_opts 'Search forward and center')
-keymap('n', '#', '#zzzv', desc_opts 'Search backward and center')
-
--- Paste with padding
-keymap('n', '<leader>P', 'o<Esc>O<Esc>p', desc_opts 'Paste with padding')
-
--- Terminal Escape
-keymap('t', '<Esc><Esc>', '<C-\\><C-n>', desc_opts 'Exit terminal mode')
-keymap('i', '<C-c>', '<Esc>', desc_opts 'Exit insert mode')
+keymap('n', '<leader>vg', '<cmd>VimBeGood<cr>', desc_opts 'VimBeGood (motion practice)')
 
 -- vim: ts=2 sts=2 sw=2 et

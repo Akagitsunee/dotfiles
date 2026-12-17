@@ -14,11 +14,15 @@ if [ -f "$ZSH/oh-my-zsh.sh" ]; then
   source "$ZSH/oh-my-zsh.sh"
 fi
 
-# 1. Force Zsh to initialize its internal core completion engine immediately
-# (This fixes the 'command not found: compdef' error permanently)
-autoload -Uz compinit && compinit -d "$XDG_CACHE_HOME/zsh/zcompdump"
+# Oh My Zsh above already ran compinit (with ZSH_COMPDUMP), so compdef exists.
+# Do NOT call compinit again here: a second run re-scans every fpath file
+# (about 1,200 files; very slow when an endpoint scanner inspects each read).
+# Only if oh-my-zsh is missing, fall back to one cached compinit (-C skips the scan).
+if ! (( $+functions[compdef] )); then
+  autoload -Uz compinit && compinit -C -d "$XDG_CACHE_HOME/zsh/zcompdump"
+fi
 
-# 2. Safely load the Bash transition layer on top of it
+# Safely load the Bash transition layer on top of it
 autoload -U +X bashcompinit && bashcompinit
 
 # Enable interactive completion menu selection (arrow keys)

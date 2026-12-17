@@ -2,13 +2,18 @@ return {
   'stevearc/oil.nvim',
   cmd = 'Oil',
   dependencies = { 'nvim-tree/nvim-web-devicons' },
-  opts = {
-    columns = {
-      'icon',
-      'permissions',
-      'size',
-      'mtime',
+  keys = {
+    {
+      '-',
+      function()
+        require('oil').open_float()
+      end,
+      desc = 'Edit parent directory (oil)',
     },
+  },
+  opts = {
+    default_file_explorer = false,
+    columns = { 'icon', 'permissions', 'size', 'mtime' },
     keymaps = {
       ['<C-v>'] = 'actions.select_vsplit',
       ['<C-x>'] = 'actions.select_split',
@@ -16,13 +21,13 @@ return {
       ['<C-p>'] = 'actions.preview',
       ['<C-c>'] = 'actions.close',
       ['<C-r>'] = 'actions.refresh',
+      ['q'] = 'actions.close',
       -- Free <C-h>/<C-l> for vim-tmux-navigator (oil's defaults: split / refresh).
       ['<C-h>'] = false,
       ['<C-l>'] = false,
     },
-    view_options = {
-      show_hidden = true,
-    },
+    view_options = { show_hidden = true },
+    float = { max_width = 0.6, max_height = 0.7 },
   },
 }
 

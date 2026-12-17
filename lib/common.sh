@@ -5,8 +5,8 @@
 DOTFILES_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 
-# `core` always runs first and owns no links.
-COMPONENTS="core zsh nvim tmux terminal firefox"
+INSTALL_ORDER=(core zsh go java nvim tmux terminal firefox)
+OPT_IN_COMPONENTS=(go java)
 
 # Format: "component|target|source (relative to the repo)"
 LINKS=(
@@ -22,6 +22,7 @@ LINKS=(
   "terminal|$CONFIG_DIR/aerospace|aerospace"
   "terminal|$CONFIG_DIR/ghostty|ghostty"
   "terminal|$CONFIG_DIR/wezterm|wezterm"
+  "terminal|${CLAUDE_CONFIG_DIR:-$HOME/.claude}/themes/islands-dark.json|claude/themes/islands-dark.json"
 )
 
 SELECTED=()
@@ -34,32 +35,44 @@ die() {
 }
 has() { command -v "$1" >/dev/null 2>&1; }
 
-# Fills SELECTED from the arguments (default: everything). `core` always comes first.
 parse_components() {
-  local component
+  local component requested defaults=()
+
+  for component in "${INSTALL_ORDER[@]}"; do
+    case " ${OPT_IN_COMPONENTS[*]} " in
+      *" $component "*) ;;
+      *) defaults+=("$component") ;;
+    esac
+  done
 
   case "${1:-}" in
     --list)
-      # shellcheck disable=SC2086 # word splitting of the component list is intended
-      printf '%s\n' $COMPONENTS
+      printf '%s\n' "${defaults[@]}"
+      printf '%s (opt-in)\n' "${OPT_IN_COMPONENTS[@]}"
       exit 0
       ;;
     -h | --help)
-      printf 'Usage: %s [component...]\nComponents: %s\n' "$(basename "$0")" "$COMPONENTS"
+      printf 'Usage: %s [component...]\nComponents: %s\nOpt-in: %s\n' \
+        "$(basename "$0")" "${defaults[*]}" "${OPT_IN_COMPONENTS[*]}"
       exit 0
       ;;
   esac
 
-  # shellcheck disable=SC2086 # word splitting of the component list is intended
-  [ "$#" -gt 0 ] || set -- $COMPONENTS
+  [ "$#" -gt 0 ] || set -- "${defaults[@]}"
 
-  SELECTED=(core)
+  requested=" core "
   for component in "$@"; do
-    case " $COMPONENTS " in
-      *" $component "*) ;;
-      *) die "Unknown component: $component (valid: $COMPONENTS)" ;;
+    case " ${INSTALL_ORDER[*]} " in
+      *" $component "*) requested="$requested$component " ;;
+      *) die "Unknown component: $component (valid: ${INSTALL_ORDER[*]})" ;;
     esac
-    [ "$component" = core ] || SELECTED+=("$component")
+  done
+
+  SELECTED=()
+  for component in "${INSTALL_ORDER[@]}"; do
+    case "$requested" in
+      *" $component "*) SELECTED+=("$component") ;;
+    esac
   done
 }
 

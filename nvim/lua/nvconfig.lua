@@ -1,19 +1,28 @@
 local M = {}
 
 M.base46 = {
-  theme = 'default-dark',
+  theme = 'islands_dark',
   transparency = _G.config and _G.config.theme and _G.config.theme.transparent_background or false,
   theme_toggle = { 'onedark', 'one_light' },
-  integrations = {},
+  integrations = {
+    'blink-pair',
+    'dap',
+    'diffview',
+    'flash',
+    'grug_far',
+    'neotest',
+    'render-markdown',
+    'semantic_tokens',
+    'snacks',
+    'todo',
+    'trouble',
+  },
   changed_themes = {},
-  excluded = { 'nvcheatsheet', 'statusline', 'tbline', 'telescope' },
+  excluded = { 'nvcheatsheet', 'nvimtree', 'statusline', 'tbline', 'telescope' },
   hl_add = {},
   hl_override = {
     Comment = {
       italic = true,
-    },
-    CursorLine = {
-      bg = 'NONE',
     },
     CursorLineNr = {
       bold = true,

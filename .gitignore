@@ -20,6 +20,7 @@ nvim/nvim.log
 
 # Ghostty generated state
 ghostty/startup.log
+ghostty/themes/NvimSync
 
 # Local tool state
 .luarc.json

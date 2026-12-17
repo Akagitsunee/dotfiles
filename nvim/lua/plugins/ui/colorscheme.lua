@@ -51,11 +51,18 @@ local function resolve_ui_colors()
   return {
     bg = normal.bg or palette.black or fallback.bg,
     panel = palette.darker_black or normal_float.bg or fallback.panel or normal.bg,
+    popup = palette.popup or palette.darker_black or normal_float.bg or fallback.panel or normal.bg,
     surface = palette.black2 or hl('CursorLine').bg or fallback.surface or normal_float.bg or normal.bg,
-    subtle = separator.fg or fallback.subtle or comment.fg,
+    frame = palette.statusline_bg or palette.darker_black or fallback.panel or normal.bg,
+    border = palette.one_bg3 or separator.fg or fallback.subtle,
+    selection = palette.selection or palette.black2 or hl('CursorLine').bg,
+    vcs_added = hl('Added').fg or fallback.success,
+    vcs_modified = hl('Changed').fg or fallback.warning,
+    vcs_untracked = palette.baby_pink or fallback.error,
+    subtle = palette.one_bg2 or separator.fg or fallback.subtle or comment.fg,
     fg = normal.fg or fallback.fg,
     muted = comment.fg or fallback.muted or line_nr.fg,
-    primary = cursor_line_nr.fg or directory.fg or fallback.primary,
+    primary = palette.accent or cursor_line_nr.fg or directory.fg or fallback.primary,
     secondary = special.fg or hint.fg or fallback.secondary,
     success = hl('String').fg or fallback.success,
     warning = warn.fg or fallback.warning,
@@ -72,12 +79,12 @@ local function set_hl(name, value)
 end
 
 local function base46_theme_names()
-  local theme_dir = vim.fn.stdpath 'data' .. '/lazy/base46/lua/base46/themes'
   local names = {}
-
-  for _, file in ipairs(vim.fn.readdir(theme_dir)) do
-    if file:sub(-4) == '.lua' then
-      names[#names + 1] = file:gsub('%.lua$', '')
+  for _, dir in ipairs { vim.fn.stdpath 'data' .. '/lazy/base46/lua/base46/themes', vim.fn.stdpath 'config' .. '/lua/themes' } do
+    for _, file in ipairs(vim.fn.readdir(dir)) do
+      if file:sub(-4) == '.lua' then
+        names[#names + 1] = file:gsub('%.lua$', '')
+      end
     end
   end
 
@@ -112,17 +119,10 @@ local function apply_base46_theme(theme, opts)
   end
 
   nvconfig.base46.theme = theme
-  _G.config.theme.name = theme
-  pcall(function()
-    require('chadrc').base46.theme = theme
-  end)
   if opts.persist then
     persist_base46_theme(theme)
   end
   _G.refresh_theme_ui()
-  pcall(function()
-    require('config.theme_sync').request_sync()
-  end)
   if opts.notify then
     vim.notify('Theme switched to ' .. theme, vim.log.levels.INFO, { title = 'base46' })
   end
@@ -131,30 +131,50 @@ end
 local function apply_ui_highlights()
   local colors = resolve_ui_colors()
   local transparent = _G.config and _G.config.theme and _G.config.theme.transparent_background
-  -- Floating windows (pickers, which-key, noice, notify, ...) must stay opaque even
-  -- when the editor background is transparent, otherwise the text behind them shows
-  -- through. Only splits (nvim-tree, statusline, winbar, signs) follow the transparency.
-  local panel_bg = colors.panel
-  local float_bg = colors.panel
+  local panel_bg = colors.popup
+  local float_bg = colors.popup
   local surface_bg = colors.surface
-  local split_bg = transparent and 'NONE' or colors.panel
-  local split_surface_bg = transparent and 'NONE' or colors.surface
+  local split_frame_bg = transparent and 'NONE' or colors.frame
 
   local highlights = {
+    IslandsEditor = { fg = colors.fg, bg = transparent and 'NONE' or colors.bg },
+    TreesitterContext = { bg = transparent and 'NONE' or colors.bg },
+    TreesitterContextLineNumber = { fg = colors.line_number, bg = transparent and 'NONE' or colors.bg },
     NormalFloat = { bg = float_bg, fg = colors.fg },
-    FloatBorder = { bg = float_bg, fg = colors.subtle },
+    FloatBorder = { bg = float_bg, fg = colors.border },
     FloatTitle = { bg = float_bg, fg = colors.primary, bold = true },
-    WinBar = { bg = 'NONE', fg = colors.muted },
-    WinBarNC = { bg = 'NONE', fg = colors.line_number },
-    WinSeparator = { fg = colors.subtle, bg = 'NONE' },
-    LspInlayHint = { fg = colors.muted, bg = transparent and 'NONE' or colors.bg, italic = true },
-    IblChar = { fg = colors.subtle, nocombine = true },
-    IblScopeChar = { fg = colors.line_number, nocombine = true },
+    WinBar = { bg = transparent and 'NONE' or colors.bg, fg = colors.muted },
+    WinBarNC = { bg = transparent and 'NONE' or colors.bg, fg = colors.line_number },
+    WinSeparator = transparent and { fg = colors.subtle, bg = 'NONE' } or { fg = colors.frame, bg = colors.frame },
+    StatusLine = { fg = colors.muted, bg = split_frame_bg },
+    StatusLineNC = { fg = colors.line_number, bg = split_frame_bg },
+
+    IslandsFrame = { bg = split_frame_bg },
+    IslandsPanel = { fg = colors.fg, bg = transparent and 'NONE' or colors.panel },
+    IslandsGap = { bg = split_frame_bg },
+    IslandsTitleBar = { fg = colors.fg, bg = split_frame_bg, bold = true },
+    IslandsTitleBarMuted = { fg = colors.muted, bg = split_frame_bg },
+    IslandsTab = { fg = colors.muted, bg = transparent and 'NONE' or colors.bg },
+    IslandsTabActive = { fg = colors.fg, bg = colors.selection, bold = true },
+    IslandsTabClose = { fg = colors.muted, bg = colors.selection },
+    IslandsTabCap = { fg = colors.selection, bg = transparent and 'NONE' or colors.bg },
+    IslandsCrumb = { fg = colors.muted, bg = split_frame_bg },
+    IslandsCrumbFile = { fg = colors.fg, bg = split_frame_bg },
+    IslandsCrumbSep = { fg = colors.line_number, bg = split_frame_bg },
+    SnacksPickerChevron = { fg = colors.muted },
+    TabLineFill = { bg = split_frame_bg },
+    IslandsTitle = { fg = colors.fg, bg = transparent and 'NONE' or colors.panel, bold = true },
+    SnacksPickerTree = { fg = colors.surface },
+    SnacksPickerPathHidden = { fg = colors.muted },
+    SnacksPickerPathIgnored = { fg = colors.line_number },
+    LspInlayHint = { fg = colors.muted, bg = transparent and 'NONE' or colors.surface, italic = true },
+    SnacksIndent = { fg = colors.subtle, nocombine = true },
+    SnacksIndentScope = { fg = colors.line_number, nocombine = true },
 
     WhichKey = { fg = colors.primary, bg = float_bg },
     WhichKeyNormal = { fg = colors.fg, bg = float_bg },
     WhichKeyFloat = { bg = float_bg },
-    WhichKeyBorder = { fg = colors.subtle, bg = float_bg },
+    WhichKeyBorder = { fg = colors.border, bg = float_bg },
     WhichKeyTitle = { fg = colors.primary, bg = float_bg, bold = true },
     WhichKeyGroup = { fg = colors.secondary, bold = true },
     WhichKeyDesc = { fg = colors.fg },
@@ -162,19 +182,10 @@ local function apply_ui_highlights()
     WhichKeyValue = { fg = colors.muted },
     WhichKeyIcon = { fg = colors.primary },
 
-    NoiceCmdlinePopup = { fg = colors.fg, bg = float_bg },
-    NoiceCmdlinePopupBorder = { fg = colors.subtle, bg = float_bg },
-    NoiceCmdlineIcon = { fg = colors.primary, bg = float_bg },
-    NoiceCmdlineIconSearch = { fg = colors.warning, bg = float_bg },
-    NoiceConfirm = { fg = colors.fg, bg = float_bg },
-    NoiceConfirmBorder = { fg = colors.primary, bg = float_bg },
-    NoiceMini = { fg = colors.fg, bg = float_bg },
-    NotifyBackground = { bg = float_bg },
-
     SnacksPicker = { fg = colors.fg, bg = float_bg },
     SnacksPickerBox = { bg = panel_bg },
     SnacksPickerList = { fg = colors.fg, bg = panel_bg },
-    SnacksPickerListCursorLine = { bg = surface_bg },
+    SnacksPickerListCursorLine = { bg = colors.selection },
     SnacksPickerPreview = { fg = colors.fg, bg = panel_bg },
     SnacksPickerPreviewCursorLine = { bg = surface_bg },
     SnacksPickerInput = { fg = colors.fg, bg = panel_bg },
@@ -182,41 +193,29 @@ local function apply_ui_highlights()
     SnacksPickerPrompt = { fg = colors.primary, bg = panel_bg },
     SnacksPickerSpinner = { fg = colors.secondary, bg = panel_bg },
     SnacksPickerTotals = { fg = colors.muted, bg = panel_bg },
+    SnacksTitle = { fg = colors.fg, bg = float_bg, bold = true },
+    SnacksPickerTitle = { fg = colors.fg, bg = float_bg, bold = true },
+    SnacksPickerInputTitle = { fg = colors.fg, bg = float_bg, bold = true },
+    SnacksPickerListTitle = { fg = colors.fg, bg = float_bg, bold = true },
+    SnacksPickerPreviewTitle = { fg = colors.muted, bg = float_bg },
+    SnacksPickerBoxTitle = { fg = colors.fg, bg = float_bg, bold = true },
     SnacksPickerToggle = { fg = colors.secondary, bg = panel_bg },
     SnacksPickerMatch = { fg = colors.warning, bold = true },
     SnacksPickerSearch = { fg = colors.warning, bold = true },
     SnacksPickerDir = { fg = colors.muted },
-    SnacksPickerDirectory = { fg = colors.primary },
+    SnacksPickerDirectory = { fg = colors.fg },
     SnacksPickerFile = { fg = colors.fg },
     SnacksPickerDimmed = { fg = colors.muted },
     SnacksPickerDelim = { fg = colors.subtle },
     SnacksPickerComment = { fg = colors.muted, italic = true },
-    SnacksPickerGitStatusAdded = { fg = colors.success },
-    SnacksPickerGitStatusModified = { fg = colors.warning },
+    SnacksPickerGitStatusAdded = { fg = colors.vcs_added },
+    SnacksPickerGitStatusModified = { fg = colors.vcs_modified },
     SnacksPickerGitStatusDeleted = { fg = colors.error },
-    SnacksPickerGitStatusRenamed = { fg = colors.secondary },
+    SnacksPickerGitStatusRenamed = { fg = colors.vcs_modified },
     SnacksPickerGitStatusStaged = { fg = colors.info },
-    SnacksPickerGitStatusUntracked = { fg = colors.success },
+    SnacksPickerGitStatusUntracked = { fg = colors.vcs_untracked },
     SnacksPickerGitStatusIgnored = { fg = colors.muted },
     SnacksPickerGitStatusUnmerged = { fg = colors.error },
-
-    NvimTreeNormal = { fg = colors.fg, bg = split_bg },
-    NvimTreeNormalNC = { fg = colors.fg, bg = split_bg },
-    NvimTreeEndOfBuffer = { fg = colors.panel, bg = split_bg },
-    NvimTreeWinSeparator = { fg = colors.subtle, bg = split_bg },
-    NvimTreeCursorLine = { bg = split_surface_bg },
-    NvimTreeRootFolder = { fg = colors.primary, bg = split_bg, bold = true },
-    NvimTreeFolderName = { fg = colors.fg, bg = split_bg },
-    NvimTreeOpenedFolderName = { fg = colors.primary, bg = split_bg, bold = true },
-    NvimTreeEmptyFolderName = { fg = colors.muted, bg = split_bg },
-    NvimTreeFolderIcon = { fg = colors.primary, bg = split_bg },
-    NvimTreeFolderArrowClosed = { fg = colors.subtle, bg = split_bg },
-    NvimTreeFolderArrowOpen = { fg = colors.subtle, bg = split_bg },
-    NvimTreeSpecialFile = { fg = colors.info, bg = split_bg, underline = true },
-    NvimTreeGitDirty = { fg = colors.warning, bg = split_bg },
-    NvimTreeGitNew = { fg = colors.success, bg = split_bg },
-    NvimTreeGitDeleted = { fg = colors.error, bg = split_bg },
-    NvimTreeIndentMarker = { fg = colors.subtle, bg = split_bg },
 
     DiagnosticSignError = { fg = colors.error, bg = transparent and 'NONE' or colors.bg },
     DiagnosticSignWarn = { fg = colors.warning, bg = transparent and 'NONE' or colors.bg },
@@ -224,15 +223,30 @@ local function apply_ui_highlights()
     DiagnosticSignHint = { fg = colors.secondary, bg = transparent and 'NONE' or colors.bg },
   }
 
+  for _, level in ipairs { 'Trace', 'Debug', 'Info', 'Warn', 'Error' } do
+    highlights['SnacksNotifier' .. level] = { fg = colors.fg, bg = float_bg }
+  end
+  highlights.SnacksNotifierHistory = { fg = colors.fg, bg = float_bg }
+
+  for i, colour in ipairs { colors.primary, colors.success, colors.warning, colors.secondary, colors.info, colors.error } do
+    highlights['IslandsBadge' .. i] = { fg = '#FFFFFF', bg = colour, bold = true }
+    highlights['IslandsBadge' .. i .. 'Cap'] = { fg = colour, bg = split_frame_bg }
+  end
+
   for group, value in pairs(highlights) do
     set_hl(group, value)
   end
 end
 
--- Stamp of what the compiled base46 cache was built for. Kept outside the cache
--- directory because every file in there is sourced at startup.
 local function theme_stamp()
-  return table.concat({ require('nvconfig').base46.theme, tostring(_G.config.theme.transparent_background) }, '|')
+  local base46 = require('nvconfig').base46
+  local own_theme = vim.uv.fs_stat(vim.fn.stdpath 'config' .. '/lua/themes/' .. base46.theme .. '.lua')
+  return table.concat({
+    base46.theme,
+    tostring(_G.config.theme.transparent_background),
+    table.concat(base46.integrations, ','),
+    own_theme and tostring(own_theme.mtime.sec) or '',
+  }, '|')
 end
 
 local function stamp_path()
@@ -271,6 +285,18 @@ local function refresh_theme_ui()
   require('nvconfig').base46.transparency = _G.config.theme.transparent_background
   require('base46').load_all_highlights()
   pcall(vim.fn.writefile, { theme_stamp() }, stamp_path())
+  apply_theme_overrides()
+end
+
+local function load_theme_cache()
+  for _, name in ipairs(vim.fn.readdir(vim.g.base46_cache)) do
+    local ok, err = pcall(dofile, vim.g.base46_cache .. name)
+    if not ok then
+      vim.notify(('base46 cache file %q is corrupt, rebuilding it:\n%s'):format(name, err), vim.log.levels.ERROR)
+      refresh_theme_ui()
+      return
+    end
+  end
   apply_theme_overrides()
 end
 
@@ -348,16 +374,10 @@ return {
           'WinBarNC',
           'StatusLine',
           'StatusLineNC',
-          'NvimTreeNormal',
-          'NvimTreeNormalNC',
-          'NvimTreeEndOfBuffer',
-          'NvimTreeCursorLine',
-          'NvimTreeWinSeparator',
         },
         on_clear = function()
           local transparent = require 'transparent'
           transparent.clear_prefix 'lualine'
-          transparent.clear_prefix 'NvimTree'
           if _G.apply_ui_highlights then
             vim.schedule(_G.apply_ui_highlights)
           end
@@ -381,18 +401,14 @@ return {
           if not _G.config.theme.transparent_background then
             apply_ui_highlights()
           end
-          pcall(function()
-            require('config.theme_sync').request_sync()
-          end)
         end,
       })
 
-      -- config/init.lua sources the compiled cache and then calls
-      -- apply_theme_overrides(); a full recompile is only needed when it is stale.
-      if not cache_is_fresh() then
+      if cache_is_fresh() then
+        load_theme_cache()
+      else
         refresh_theme_ui()
       end
-      require('config.theme_sync').setup()
     end,
   },
 }

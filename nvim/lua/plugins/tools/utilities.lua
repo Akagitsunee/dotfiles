@@ -41,38 +41,6 @@ return {
       },
     },
   },
-  {
-    'MeanderingProgrammer/render-markdown.nvim',
-    ft = { 'markdown' },
-    dependencies = {
-      -- Full spec lives in plugins/core/treesitter.lua; lazy.nvim merges
-      -- fragments by plugin name so only the name is needed here.
-      'nvim-treesitter/nvim-treesitter',
-      'nvim-tree/nvim-web-devicons',
-    },
-    opts = {
-      file_types = { 'markdown' },
-      render_modes = { 'n', 'c', 't' },
-      anti_conceal = {
-        enabled = true,
-        disabled_modes = false,
-        above = 0,
-        below = 0,
-        ignore = {
-          code_background = true,
-          indent = true,
-          sign = true,
-          virtual_lines = true,
-        },
-      },
-      win_options = {
-        concealcursor = {
-          rendered = 'nvic',
-          raw = '',
-        },
-      },
-    },
-  },
   -- Training and utility plugins
   {
     'ThePrimeagen/vim-be-good',
@@ -80,6 +48,9 @@ return {
   },
   {
     'vuki656/package-info.nvim',
+    cond = function()
+      return vim.fn.executable 'node' == 1
+    end,
     event = { 'BufEnter package.json' },
     dependencies = { 'MunifTanjim/nui.nvim' },
     config = function()
@@ -100,7 +71,7 @@ return {
         autostart = true,
         hide_up_to_date = false,
         hide_unstable_versions = false,
-        package_manager = 'npm',
+        package_manager = 'pnpm',
       }
     end,
   },

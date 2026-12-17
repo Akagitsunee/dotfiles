@@ -4,7 +4,7 @@
 # -m (Disk): Prevents the hard drive/disks from going idle or spinning down.
 # -s (System): Prevents the entire system from sleeping when plugged into AC power.
 # -u (User Active): Emulates user activity. This tricks macOS into thinking you are actively moving the mouse or typing, completely blocking screensaver timeouts.
-alias stim='caffeinate -dimsu'
+alias stim='caffeinate -dis'
 
 # System defaults
 alias c='clear'

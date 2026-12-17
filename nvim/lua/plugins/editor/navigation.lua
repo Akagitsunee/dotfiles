@@ -1,80 +1,128 @@
+local function project_root()
+  return Snacks.git.get_root() or vim.uv.cwd()
+end
+
+local function pick(source, in_project)
+  return function()
+    Snacks.picker[source](in_project and { cwd = project_root() } or nil)
+  end
+end
+
 return {
-  -- 🔍 Snacks Finder - Fuzzy Finder
   {
     'folke/snacks.nvim',
     ---@type snacks.Config
     opts = {
+      explorer = { enabled = true, replace_netrw = true },
       picker = {
         enabled = true,
-        exclude = { -- add folder names here to exclude
-          -- 📦 Package managers & build tools
-          'node_modules/',
-          '%.lock',
-          'package%-lock%.json',
-          'yarn%.lock',
-          'pnpm%-lock%.yaml',
-          'npm%-shrinkwrap%.json',
-          'bun%-lock%.b',
-          '%.pnp%.c?js',
-          '%.toml', -- optional: cargo, poetry, etc.
-
-          -- 🧪 Test snapshots / coverage / build artifacts
-          '__snapshots__/',
-          'coverage/',
-          'dist/',
-          'build/',
-          'target/',
-          '%.class',
-          '%.jar',
-          '%.wasm',
-          '%.map', -- source maps
-
-          -- 🗃️ VCS and dotdirs
-          '%.git/',
-          '%.gitignore',
-          '%.gitattributes',
-          '%.svn/',
-          '%.hg/',
-          '%.env',
-          '%.editorconfig',
-          '%.prettier.*',
-          '%.eslint.*',
-
-          -- 📁 pnpm / monorepo extras
-          'pnpm/store',
-          'pnpm%-store/',
-          '%.turbo/',
-          '%.nx/',
-          '%.yalc/',
-          '.yalc/',
-
-          -- 💻 System / macOS / Linux clutter
-          '%.DS_Store',
-          '%.Trash',
-          'Icon%?',
-
-          -- 🪣 Caches / logs / temporary files
-          '%.cache/',
-          '%.npm/',
-          '%.yarn/',
-          'log/',
-          'logs/',
-          '%.log',
-          '%.tmp',
-          '%.bak',
-          '%.swp',
-          '%.swo',
-
-          -- 📚 Static site / frontend framework output
-          'public/',
-          'out/',
-          'storybook%-static/',
-          '.next/',
-          '.svelte%-kit/',
-          '.vite/',
-          '.astro/',
+        layout = { layout = { backdrop = false } },
+        icons = {
+          tree = { vertical = '  ', middle = '  ', last = '  ' },
+          files = { dir = '󰉖 ', dir_open = '󰷏 ' },
         },
+        layouts = {
+          islands_sidebar = {
+            preview = 'main',
+            layout = {
+              backdrop = false,
+              width = 34,
+              min_width = 34,
+              height = 0,
+              position = 'left',
+              border = 'none',
+              box = 'vertical',
+              wo = { winhighlight = 'Normal:IslandsFrame,NormalFloat:IslandsFrame' },
+              {
+                box = 'vertical',
+                border = { { ' ', 'IslandsGap' }, { ' ', 'IslandsPanel' }, '', '', '', '', '', { ' ', 'IslandsGap' } },
+                title = '{title}',
+                title_pos = 'left',
+                wo = { winhighlight = 'NormalFloat:IslandsPanel,FloatTitle:IslandsTitle' },
+                { win = 'input', height = 1, border = 'bottom' },
+                { win = 'list', border = 'none' },
+              },
+              { win = 'preview', title = '{preview}', height = 0.4, border = 'rounded' },
+            },
+          },
+        },
+        sources = {
+          files = { hidden = true },
+          grep = { hidden = true },
+          explorer = {
+            hidden = true,
+            title = 'Project',
+            format = function(item, picker)
+              local ret = Snacks.picker.format.file(item, picker)
+              local chevron = item.dir and { item.open and ' ' or ' ', 'SnacksPickerChevron' } or { '  ' }
+              local after_tree = 1
+              for i, chunk in ipairs(ret) do
+                if chunk[2] == 'SnacksPickerTree' then
+                  after_tree = i + 1
+                end
+                -- Overlaid icons stick to the window edge when the list scrolls sideways.
+                chunk.virtual = nil
+              end
+              table.insert(ret, after_tree, chevron)
+              return ret
+            end,
+            layout = { preset = 'islands_sidebar', preview = false, auto_hide = { 'input' } },
+            -- snacks ignores win.list.wo.winhighlight and restores the list window's
+            -- options from the layout's saved copy on every update, so recolour
+            -- that copy and the live window once the explorer is shown.
+            on_show = function(picker)
+              local saved = picker.layout.win_opts and picker.layout.win_opts.list
+              for _, opts in ipairs { picker.list.win.opts, saved } do
+                opts.wo.winhighlight = opts.wo.winhighlight:gsub('NormalFloat:SnacksPickerList', 'NormalFloat:IslandsPanel')
+              end
+              if picker.list.win:valid() then
+                local win = picker.list.win.win
+                vim.wo[win].winhighlight = vim.wo[win].winhighlight:gsub('NormalFloat:SnacksPickerList', 'NormalFloat:IslandsPanel')
+              end
+              require('utils.explorer_scroll').attach(picker.list)
+            end,
+            win = {
+              input = {
+                wo = { winhighlight = 'Normal:IslandsPanel,NormalFloat:IslandsPanel,FloatBorder:IslandsPanel' },
+              },
+              list = {
+                keys = {
+                  -- Leave <C-j>/<C-k> to vim-tmux-navigator.
+                  ['<c-j>'] = false,
+                  ['<c-k>'] = false,
+                },
+              },
+            },
+          },
+        },
+        exclude = { '.DS_Store' },
       },
+    },
+    keys = {
+      {
+        '<leader>e',
+        function()
+          Snacks.explorer { cwd = project_root() }
+        end,
+        desc = 'Explorer (project)',
+      },
+      { '<leader><space>', pick('smart', true), desc = 'Search everywhere' },
+      { '<leader>/', pick('grep', true), desc = 'Grep in project' },
+
+      { '<leader>ff', pick('files', true), desc = 'Files' },
+      { '<leader>fg', pick('grep', true), desc = 'Grep' },
+      { '<leader>fw', pick('grep_word', true), mode = { 'n', 'x' }, desc = 'Word or selection' },
+      { '<leader>fb', pick 'buffers', desc = 'Buffers' },
+      { '<leader>fr', pick 'recent', desc = 'Recent files' },
+      { '<leader>fs', pick 'lsp_symbols', desc = 'Symbols (file)' },
+      { '<leader>fS', pick 'lsp_workspace_symbols', desc = 'Symbols (project)' },
+      { '<leader>fu', pick 'undo', desc = 'Local history (undo tree)' },
+      { '<leader>fc', pick 'commands', desc = 'Commands' },
+      { '<leader>fk', pick 'keymaps', desc = 'Keymaps' },
+      { '<leader>fh', pick 'help', desc = 'Help pages' },
+      { '<leader>fR', pick 'resume', desc = 'Resume last picker' },
+
+      { '<leader>ss', pick 'lines', desc = 'Lines in buffer' },
     },
   },
 
@@ -94,6 +142,12 @@ return {
           autohide = false,
           jump_labels = true,
           multi_line = true,
+          -- Labels wait for another key, so after an operator dfx would change nothing until then.
+          config = function(opts)
+            local operator_pending = vim.fn.mode(true):find 'no' ~= nil
+            opts.autohide = opts.autohide or (operator_pending and vim.v.operator == 'y')
+            opts.jump_labels = opts.jump_labels and not operator_pending and vim.v.count == 0 and vim.fn.reg_executing() == '' and vim.fn.reg_recording() == ''
+          end,
         },
       },
       -- Consistent with global theme
@@ -139,130 +193,49 @@ return {
         },
       },
     },
-    -- Keys defined in config/keymaps.lua
-  },
-  {
-    'nvim-tree/nvim-tree.lua',
-    cmd = { 'NvimTreeToggle', 'NvimTreeFindFile', 'NvimTreeFocus' },
-    dependencies = { 'nvim-tree/nvim-web-devicons' },
-    config = function()
-      local api = require 'nvim-tree.api'
-
-      local function on_attach(bufnr)
-        api.config.mappings.default_on_attach(bufnr)
-
-        -- <C-k> (node info) would shadow vim-tmux-navigator's "focus up" inside the tree.
-        pcall(vim.keymap.del, 'n', '<C-k>', { buffer = bufnr })
-
-        local function map(lhs, rhs, desc)
-          vim.keymap.set('n', lhs, rhs, { buffer = bufnr, noremap = true, silent = true, nowait = true, desc = desc })
-        end
-
-        map('l', api.node.open.edit, 'Open')
-        map('h', api.node.navigate.parent_close, 'Close Directory')
-        map('v', api.node.open.vertical, 'Open Vertical Split')
-        map('H', api.tree.toggle_hidden_filter, 'Toggle Dotfiles')
-        map('I', api.tree.toggle_gitignore_filter, 'Toggle Git Ignore')
-      end
-
-      require('nvim-tree').setup {
-        on_attach = on_attach,
-        disable_netrw = true,
-        hijack_netrw = true,
-        sync_root_with_cwd = true,
-        respect_buf_cwd = true,
-        update_focused_file = {
-          enable = true,
-          update_root = true,
-        },
-        view = {
-          side = 'left',
-          width = 30,
-          preserve_window_proportions = true,
-          signcolumn = 'no',
-          number = false,
-          relativenumber = false,
-        },
-        renderer = {
-          root_folder_label = function(path)
-            return '  ' .. vim.fn.fnamemodify(path, ':t')
-          end,
-          highlight_git = true,
-          highlight_opened_files = 'name',
-          indent_markers = {
-            enable = true,
-            inline_arrows = true,
-            icons = {
-              corner = '└',
-              edge = '│',
-              item = '│',
-              bottom = '─',
-              none = ' ',
-            },
-          },
-          icons = {
-            git_placement = 'after',
-            modified_placement = 'after',
-            padding = ' ',
-            show = {
-              file = true,
-              folder = true,
-              folder_arrow = true,
-              git = true,
-              modified = true,
-            },
-            glyphs = {
-              default = _G.config.icons.ui.file,
-              symlink = ' ',
-              bookmark = '󰆤 ',
-              modified = _G.config.icons.ui.modified,
-              folder = {
-                arrow_closed = '',
-                arrow_open = '',
-                default = _G.config.icons.ui.folder_closed,
-                open = _G.config.icons.ui.folder_open,
-                empty = ' ',
-                empty_open = ' ',
-                symlink = ' ',
-                symlink_open = ' ',
-              },
-              git = {
-                unstaged = '',
-                staged = '',
-                unmerged = '',
-                renamed = '󰁕',
-                untracked = '',
-                deleted = '󰍵',
-                ignored = '',
-              },
-            },
-          },
-        },
-        modified = {
-          enable = true,
-          show_on_dirs = true,
-          show_on_open_dirs = true,
-        },
-        filters = {
-          dotfiles = false,
-          git_ignored = true,
-          custom = { '.DS_Store' },
-        },
-        actions = {
-          open_file = {
-            quit_on_open = false,
-            resize_window = true,
-          },
-        },
-        diagnostics = {
-          enable = true,
-          show_on_dirs = true,
-        },
-        git = {
-          enable = true,
-          ignore = false,
-        },
-      }
-    end,
+    keys = {
+      {
+        's',
+        function()
+          require('flash').jump()
+        end,
+        mode = { 'n', 'x', 'o' },
+        desc = 'Flash jump',
+      },
+      {
+        'S',
+        function()
+          require('flash').treesitter()
+        end,
+        mode = { 'n', 'x', 'o' },
+        desc = 'Flash select syntax node',
+      },
+      {
+        'r',
+        function()
+          require('flash').remote()
+        end,
+        mode = 'o',
+        desc = 'Remote flash',
+      },
+      {
+        'R',
+        function()
+          require('flash').treesitter_search()
+        end,
+        mode = { 'o', 'x' },
+        desc = 'Flash syntax search',
+      },
+      {
+        '<c-s>',
+        function()
+          require('flash').toggle()
+        end,
+        mode = 'c',
+        desc = 'Toggle flash in / search',
+      },
+    },
   },
 }
+
+-- vim: ts=2 sts=2 sw=2 et
