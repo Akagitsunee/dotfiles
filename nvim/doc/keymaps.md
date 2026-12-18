@@ -158,6 +158,9 @@ Kotlin programs and tests run through kotlin-lsp, which builds the module first:
 of the project, so that the server is running.
 Java tests need a one-time `:NeotestJava setup` per machine: it downloads the JUnit console
 launcher.
+With `use_intellij_lsp` on (see the README), Java and Kotlin differ: `<leader>tt`, `<leader>td` and
+`<leader>tl` use IntelliJ's test runner, the other `<leader>t` keys find no Java or Kotlin tests, and
+`<leader>cc` on a Run or Debug code lens starts a main class instead of `<F9>`.
 On macOS, Ctrl+F2 is taken by "Move focus to the menu bar"; use `<leader>dt` or turn that
 shortcut off in System Settings > Keyboard > Keyboard Shortcuts.
 

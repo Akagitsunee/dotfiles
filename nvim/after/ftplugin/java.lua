@@ -1,3 +1,8 @@
+-- intellij-lsp.nvim serves Java when it is switched on; jdtls must not start beside it.
+if _G.config.lsp.use_intellij_lsp then
+  return
+end
+
 local toolchain = require 'utils.toolchain'
 if not toolchain.has 'java' or vim.fn.executable 'jdtls' == 0 then
   return
