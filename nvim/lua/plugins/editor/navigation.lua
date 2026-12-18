@@ -134,7 +134,10 @@ return {
       -- Per-mode settings: / search and the f/t/F/T char jumps
       modes = {
         search = {
-          enabled = true,
+          -- Off: its jump labels take letters away from the search. Typing /za with no visible
+          -- "za" read the a as a label, jumped there and ended the search.
+          -- <c-s> while searching switches the labels on and off.
+          enabled = false,
         },
         char = {
           enabled = true,
