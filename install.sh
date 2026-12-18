@@ -349,7 +349,7 @@ brew_extra_installed() {
 }
 
 ensure_brew_extras() {
-  local entry component name brew_args
+  local entry component name brew_args args
 
   if [ "$PACKAGE_MANAGER" != "brew" ]; then
     if is_selected zsh || is_selected terminal; then
@@ -366,8 +366,9 @@ ensure_brew_extras() {
       log "Already installed: $name"
     else
       log "Installing $name with Homebrew"
-      # shellcheck disable=SC2086 # brew_args holds several arguments on purpose
-      brew install $brew_args
+      # brew_args holds several arguments on purpose (e.g. "--cask ghostty"), so split it into an array
+      read -ra args <<<"$brew_args"
+      brew install "${args[@]}"
     fi
   done
 }

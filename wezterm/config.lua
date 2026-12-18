@@ -1,19 +1,8 @@
 local wezterm = require("wezterm")
 local gpu_adapters = require("gpu-adapter")
-local config = {}
 
-if wezterm.config_builder then
-  config = wezterm.config_builder()
-end
-
--- FONT CONFIGURATION
-local fonts = {
-  "JetBrainsMono Nerd Font Mono",
-  "FiraCode Nerd Font Mono",
-  "CaskaydiaCove Nerd Font Mono",
-}
-
-config = {
+local config = {
+  -- FONT CONFIGURATION
   -- font = wezterm.font("FiraCode Nerd Font Mono", { weight = "Light" }),
   -- font = wezterm.font("JetBrains Mono", { weight = "Bold" })
   -- font = wezterm.font("JetBrainsMono Nerd Font")

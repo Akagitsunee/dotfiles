@@ -131,14 +131,14 @@ return {
     'folke/flash.nvim',
     event = 'VeryLazy',
     opts = {
-      -- Use global design system
+      -- Per-mode settings: / search and the f/t/F/T char jumps
       modes = {
         search = {
           enabled = true,
         },
         char = {
           enabled = true,
-          -- Jump to unique chars automatically
+          -- Hide the char-jump UI after a jump when no jump labels are used
           autohide = false,
           jump_labels = true,
           multi_line = true,
@@ -150,7 +150,7 @@ return {
           end,
         },
       },
-      -- Consistent with global theme
+      -- Prompt line shown while typing a flash jump, with the ⚡ icon
       prompt = {
         enabled = true,
         prefix = { { '⚡', 'FlashPromptIcon' } },

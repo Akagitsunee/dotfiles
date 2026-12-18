@@ -100,10 +100,11 @@ return {
       },
     },
     config = function()
+      local toolchain = require 'utils.toolchain'
       require('mason-tool-installer').setup {
         -- Servers too: mason-lspconfig skips its own ensure_installed when headless,
         -- and install.sh bootstraps through MasonToolsInstallSync.
-        ensure_installed = vim.list_extend(require('utils.toolchain').servers(), require('utils.toolchain').tools()),
+        ensure_installed = vim.list_extend(toolchain.servers(), toolchain.tools()),
         run_on_start = true,
         start_delay = 3000,
         debounce_hours = 8,
