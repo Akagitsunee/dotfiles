@@ -52,6 +52,17 @@ return {
           explorer = {
             hidden = true,
             title = 'Project',
+            -- 📁 Compact folders: folders that only hold one other folder share a row
+            -- (src/main/java), like JetBrains' "Compact Middle Packages".
+            finder = function(opts, ctx)
+              return require('utils.explorer_compact').finder(opts, ctx)
+            end,
+            actions = {
+              -- `h`: close the folder, or the row above when it is already closed
+              explorer_close = function(picker, item)
+                require('utils.explorer_compact').close(picker, item)
+              end,
+            },
             format = function(item, picker)
               local ret = Snacks.picker.format.file(item, picker)
               local chevron = item.dir and { item.open and ' ' or ' ', 'SnacksPickerChevron' } or { '  ' }
@@ -59,6 +70,10 @@ return {
               for i, chunk in ipairs(ret) do
                 if chunk[2] == 'SnacksPickerTree' then
                   after_tree = i + 1
+                end
+                -- Show the whole chain on a compact row, not just its deepest folder.
+                if chunk.field == 'file' and item.compact_name then
+                  chunk[1] = item.compact_name
                 end
                 -- Overlaid icons stick to the window edge when the list scrolls sideways.
                 chunk.virtual = nil
