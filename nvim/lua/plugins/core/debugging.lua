@@ -284,7 +284,8 @@ return {
       end
 
       setup_js(dap)
-      if toolchain.has 'java' then
+      -- intellij-lsp.nvim registers its own adapter, for Java and Kotlin.
+      if toolchain.has 'java' and not _G.config.lsp.use_intellij_lsp then
         require('utils.kotlin').setup_dap(dap)
       end
 

@@ -9,7 +9,8 @@ local function adapters()
   if toolchain.has 'go' then
     list[#list + 1] = require 'neotest-golang'
   end
-  if toolchain.has 'java' then
+  -- Both adapters run through jdtls and kotlin-lsp, which intellij-lsp.nvim replaces.
+  if toolchain.has 'java' and not _G.config.lsp.use_intellij_lsp then
     list[#list + 1] = require 'utils.neotest_java'
     list[#list + 1] = require 'utils.neotest_kotlin'
   end

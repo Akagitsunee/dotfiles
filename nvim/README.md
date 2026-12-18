@@ -17,6 +17,7 @@ press <kbd>Space</kbd> and wait: which-key lists every group.
 - Git: `gitsigns.nvim` in the gutter, `diffview.nvim` for 3-way merges and history, lazygit
 - `grug-far.nvim` for project-wide find & replace
 - `nvim-dap` debugging, `neotest` tests (Vitest, Jest, Go, JUnit in Java and Kotlin), `overseer.nvim` tasks
+- Optional: JetBrains' `intellij-lsp.nvim` for Java and Kotlin ([how to switch it on](#intellijs-language-server-for-java-and-kotlin))
 - treesitter (`main` branch) highlighting, folds and text objects
 - base46 (NvChad) themes, JetBrains Islands layout (file tabs, title bar, breadcrumbs in lualine), native ui2 messages
 - `render-markdown.nvim`: Markdown rendered in the buffer, Obsidian style
@@ -73,6 +74,33 @@ nvim
 On first start, `lazy.nvim` installs itself and the plugins at the commits in `lazy-lock.json`,
 then Mason installs the servers and tools for the runtimes it finds, and treesitter builds its
 parsers. Each of the last two reports in one progress notification; failures still show.
+
+## IntelliJ's language server for Java and Kotlin
+
+With an IntelliJ IDEA Ultimate license, one JetBrains server can replace `nvim-jdtls` and
+`kotlin-lsp`. Neovim cannot reliably tell whether you have a license, so a flag in
+`lua/config/globals.lua` decides. It is off by default. To switch it on:
+
+```lua
+lsp = {
+  use_intellij_lsp = true,
+},
+```
+
+Restart Neovim after changing it. On the first start with the flag on:
+
+1. `lazy.nvim` installs [`intellij-lsp.nvim`](https://github.com/JetBrains/intellij-lsp.nvim), which then downloads its server (about 400 MB).
+2. The first Java or Kotlin project asks for your region, the server's EULA and data sharing.
+3. `:IntellijLspLicense` signs in with your JetBrains Account, or starts the 30-day trial.
+
+| | Flag off | Flag on |
+|---|---|---|
+| Server | `jdtls` for Java, `kotlin-lsp` for Kotlin | `intellij-server` for both |
+| Tests | `neotest` | the plugin's runner on `<leader>tt`, `<leader>td` and `<leader>tl`; failures go to the quickfix list |
+| Run or debug a main class | `<F9>` | the Run and Debug code lenses, with `<leader>cc` |
+
+`google-java-format` and `ktlint` format in both cases. `:checkhealth intellij-lsp` shows the server
+and license state. The plugin is pre-alpha: when it breaks, set the flag back to `false`.
 
 ## Useful commands
 

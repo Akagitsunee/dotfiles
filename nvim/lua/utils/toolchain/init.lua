@@ -30,6 +30,10 @@ local function has_jdk()
   return executable(java) and vim.system({ java, '-version' }):wait().code == 0
 end
 
+-- intellij-lsp.nvim brings its own server, debugger and test runner for Java and Kotlin, so
+-- with it on nothing here may start or install a second one. The formatters stay either way.
+local use_intellij_lsp = _G.config.lsp.use_intellij_lsp
+
 ---@class Runtime
 ---@field name string
 ---@field detect fun(): boolean
@@ -92,8 +96,8 @@ M.runtimes = {
     hint = 'Install a JDK 21+ (dotfiles installer component `java`, Temurin 21).',
     detect = has_jdk,
     detect_on_filetypes = { 'java', 'kotlin' },
-    servers = { kotlin_lsp = 'intellij-server' },
-    tools = { 'jdtls', 'java-debug-adapter', 'java-test', 'google-java-format', 'ktlint' },
+    servers = use_intellij_lsp and {} or { kotlin_lsp = 'intellij-server' },
+    tools = use_intellij_lsp and { 'google-java-format', 'ktlint' } or { 'jdtls', 'java-debug-adapter', 'java-test', 'google-java-format', 'ktlint' },
   },
   {
     name = 'tree-sitter',

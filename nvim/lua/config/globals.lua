@@ -141,6 +141,17 @@ _G.config = {
     update_time = 300,
   },
 
+  -- ☕ LANGUAGE SERVERS
+  lsp = {
+    -- Which server handles Java and Kotlin:
+    --   false: nvim-jdtls for Java, kotlin-lsp for Kotlin (free, installed by Mason)
+    --   true:  JetBrains' intellij-lsp.nvim for both. Needs an IntelliJ IDEA Ultimate
+    --          license (or its 30-day trial). Neovim cannot reliably tell whether you
+    --          have one, so this is switched by hand.
+    -- Restart Neovim after changing it.
+    use_intellij_lsp = false,
+  },
+
   -- 🎭 THEME SETTINGS
   theme = {
     transparent_background = false,
