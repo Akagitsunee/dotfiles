@@ -136,7 +136,7 @@ _G.config = {
   -- ⚙️ BEHAVIOR SETTINGS
   behavior = {
     format_on_save = true, -- Auto-format files
-    diagnostic_delay = 500, -- Diagnostic update delay (ms)
+    diagnostic_delay = 500, -- Lint debounce after opening, saving or leaving insert mode (ms)
     timeout_len = 250, -- Which-key timeout
     update_time = 300,
   },

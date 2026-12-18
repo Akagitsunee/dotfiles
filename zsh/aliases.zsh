@@ -1,9 +1,7 @@
 # MacOS shortcuts 
 # -d (Display): Prevents the display from sleeping and stops the screensaver from turning on.
 # -i (Idle): Prevents general system idle sleep.
-# -m (Disk): Prevents the hard drive/disks from going idle or spinning down.
 # -s (System): Prevents the entire system from sleeping when plugged into AC power.
-# -u (User Active): Emulates user activity. This tricks macOS into thinking you are actively moving the mouse or typing, completely blocking screensaver timeouts.
 alias stim='caffeinate -dis'
 
 # System defaults
