@@ -57,6 +57,10 @@ folder, `a` adds a file (end the name with `/` for a folder), `r` renames, `d` d
 `m` moves, `H` shows hidden files, `I` shows git-ignored files, `?` lists all keys, `q` closes.
 It follows the file you are editing.
 
+Folders that hold nothing but one other folder share a row (`src/main/java`), like JetBrains'
+"Compact Middle Packages". The keys act on the last folder of the row; to change one in the middle,
+use oil. Search results still list every folder.
+
 **oil** is for bulk changes. The folder opens as a text buffer: add a line to create a file (`name/`
 for a folder), edit a name to rename, delete a line to delete, and cut a line in one folder and paste
 it in another to move. `:w` shows the changes and asks before it applies them. `-` goes up a folder,
